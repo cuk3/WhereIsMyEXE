@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="574" viewBox="0 0 1280 574" role="img" aria-labelledby="name description" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title id="name">WhereIsMyEXE</title>
+<desc id="description">A LocalSend release file list becomes direct Windows, macOS and Linux download buttons in a GitHub README.</desc>
+<defs>
+ <radialGradient id="sky" cx="70%" cy="59%" r="65%"><stop stop-color="#302360"/><stop offset="0.57" stop-color="#191930"/><stop offset="1" stop-color="#0b101b"/></radialGradient>
+ <linearGradient id="violet" x2=".8" y2="1"><stop stop-color="#9877ff"/><stop offset=".5" stop-color="#7243fd"/><stop offset="1" stop-color="#4f2dc3"/></linearGradient>
+ <pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.1" fill="#b9acff" opacity=".135"/></pattern>
+ <linearGradient id="beam"><stop stop-color="#8777ff" stop-opacity=".1"/><stop offset=".5" stop-color="#c3b4ff"/><stop offset="1" stop-color="#edebff"/></linearGradient>
+</defs>
+<rect width="1280" height="574" rx="24" fill="url(#sky)"/>
+<rect width="1280" height="574" rx="24" fill="url(#grid)"/>
+<g transform="translate(0 0)">
+ <g transform="translate(342 48) scale(1)">
+  <rect x="0" y="0" width="82" height="82" rx="23" fill="url(#violet)" stroke="#9983ff" stroke-width="1.2"/>
+  <path d="M41 16v33m-14-14 14 14 14-14M19 52v9q0 4 5 4h34q5 0 5-4v-9" fill="none" stroke="white" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="104" y="68" font-size="76" font-weight="730" letter-spacing="-3.8" fill="#fbfaff">WhereIsMy<tspan fill="#b29aff">EXE</tspan></text>
+ </g>
+ <text x="640" text-anchor="middle" y="177" font-size="31" font-weight="450" letter-spacing="-.45" fill="#d0d5e7">Stop making users hunt for downloads.</text>
+ <g transform="translate(88 239)">
+  <rect x="0" y="0" width="496" height="277" rx="16" stroke="#40495c" stroke-width="1.5" fill="#101620"/>
+  <path d="M0 56H496" stroke="#31394a"/>
+  <g transform="translate(22 16)" stroke-width="2" fill="none" stroke="#b3bfd4" stroke-linejoin="round"><path d="M3 3h10l9 9-10 10-9-9z"/><circle cx="8" cy="8" r="1.45"/></g>
+  <text x="60" y="36" font-size="22" font-weight="600" fill="#f3f5ff">GitHub Releases</text>
+  <text x="470" y="35" text-anchor="end" font-size="17" font-weight="500" fill="#a3afc3">v1.19.1</text>
+  <g transform="translate(0 56)"><g transform="translate(0 0)">
+<g transform="translate(23 13) scale(.8)" stroke="#97a4b8" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 2 7v11l10 5 10-5V7zM2 7l10 5 10-5M12 12v11M7 4.5l10 5"/></g>
+<text x="53" y="29" fill="#91bdfb" font-size="18" textLength="313" lengthAdjust="spacingAndGlyphs">LocalSend-1.19.1-windows-x86-64.exe</text>
+<text x="470" y="28" fill="#99a5bc" text-anchor="end" font-size="16">19.9 MB</text>
+<path d="M0 44h496" stroke="#262f3f"/></g>
+<g transform="translate(0 44)">
+<g transform="translate(23 13) scale(.8)" stroke="#97a4b8" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 2 7v11l10 5 10-5V7zM2 7l10 5 10-5M12 12v11M7 4.5l10 5"/></g>
+<text x="53" y="29" fill="#91bdfb" font-size="18" textLength="308" lengthAdjust="spacingAndGlyphs">LocalSend-1.19.1-windows-x86-64.zip</text>
+<text x="470" y="28" fill="#99a5bc" text-anchor="end" font-size="16">26.1 MB</text>
+<path d="M0 44h496" stroke="#262f3f"/></g>
+<g transform="translate(0 88)">
+<g transform="translate(23 13) scale(.8)" stroke="#97a4b8" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 2 7v11l10 5 10-5V7zM2 7l10 5 10-5M12 12v11M7 4.5l10 5"/></g>
+<text x="53" y="29" fill="#91bdfb" font-size="18" textLength="333" lengthAdjust="spacingAndGlyphs">LocalSend-1.19.1-linux-x86-64.AppImage</text>
+<text x="470" y="28" fill="#99a5bc" text-anchor="end" font-size="16">61.8 MB</text>
+<path d="M0 44h496" stroke="#262f3f"/></g>
+<g transform="translate(0 132)">
+<g transform="translate(23 13) scale(.8)" stroke="#97a4b8" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 2 7v11l10 5 10-5V7zM2 7l10 5 10-5M12 12v11M7 4.5l10 5"/></g>
+<text x="53" y="29" fill="#91bdfb" font-size="18" textLength="281" lengthAdjust="spacingAndGlyphs">LocalSend-1.19.1-linux-x86-64.deb</text>
+<text x="470" y="28" fill="#99a5bc" text-anchor="end" font-size="16">24.7 MB</text>
+<path d="M0 44h496" stroke="#262f3f"/></g>
+<g transform="translate(0 176)">
+<g transform="translate(23 13) scale(.8)" stroke="#97a4b8" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 2 7v11l10 5 10-5V7zM2 7l10 5 10-5M12 12v11M7 4.5l10 5"/></g>
+<text x="53" y="29" fill="#91bdfb" font-size="18" textLength="181" lengthAdjust="spacingAndGlyphs">LocalSend-1.19.1.dmg</text>
+<text x="470" y="28" fill="#99a5bc" text-anchor="end" font-size="16">52.9 MB</text>
+</g></g>
+ </g>
+ <g transform="translate(790 219)">
+  <rect x="-32" y="0" width="406" height="322" rx="20" fill="#10141e" stroke="#7d6aba" stroke-width="1.6"/>
+  <g transform="translate(1 19)" stroke="#b6a2ff" stroke-linejoin="round" stroke-width="2" fill="none"><path d="M1 3q7-2 11 2 4-4 11-2v16q-7-2-11 2-4-4-11-2zM12 5v16"/></g>
+  <text x="38" y="39" font-size="22" font-weight="600" fill="#f4f3ff">README.md</text>
+  <g transform="translate(0 62)"><g transform="translate(0 0) scale(1.295)"><rect x="0.5" y="1.5" width="263" height="54" rx="8" fill="#010409" stroke="none" stroke-width="1"/><rect x="0.5" y="0.5" width="263" height="54" rx="8" fill="#238636" stroke="#34a24b" stroke-width="1"/><path d="M1 1h10v10H1zM13 1h10v10H13zM1 13h10v10H1zM13 13h10v10H13z" fill="#ffffff" stroke="none" stroke-width="0" transform="translate(15 16) scale(0.9583333333333334)" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="23" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="start" fill="#ffffff">Windows x64</text><text x="50" y="41" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#ffffff">Download EXE · 19.9 MB</text><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5" fill="none" stroke="#ffffff" stroke-width="2" transform="translate(230 18) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(0 82) scale(1.295)"><rect x="0.5" y="1.5" width="263" height="54" rx="8" fill="#010409" stroke="none" stroke-width="1"/><rect x="0.5" y="0.5" width="263" height="54" rx="8" fill="#212830" stroke="#3d444d" stroke-width="1"/><path d="M6 4h12q2 0 2 2v10H4V6q0-2 2-2ZM4 16l-2 3q0 1 1 1h18q1 0 1-1l-2-3M10 16v1h4v-1" fill="none" stroke="#f0f6fc" stroke-width="2" transform="translate(15 16) scale(0.9583333333333334)" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="23" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="start" fill="#f0f6fc">macOS</text><text x="50" y="41" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#a1abb7">Download DMG · 52.9 MB</text><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5" fill="none" stroke="#f0f6fc" stroke-width="2" transform="translate(230 18) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(0 164) scale(1.295)"><rect x="0.5" y="1.5" width="263" height="54" rx="8" fill="#010409" stroke="none" stroke-width="1"/><rect x="0.5" y="0.5" width="263" height="54" rx="8" fill="#212830" stroke="#3d444d" stroke-width="1"/><path d="M6.5 18C4 15 7 12 7 9V7a5 5 0 0 1 10 0v2c0 3 3 6 .5 9M9 7h.15M15 7h.15M10 9l2 1 2-1M8 13q-2 6 4 6t4-6M7 17l-4 3 6 1 1-2M17 17l4 3-6 1-1-2" fill="none" stroke="#f0f6fc" stroke-width="2" transform="translate(15 16) scale(0.9583333333333334)" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="23" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="start" fill="#f0f6fc">Linux x64</text><text x="50" y="41" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#a1abb7" textLength="170" lengthAdjust="spacingAndGlyphs">Download AppImage · 61.8 MB</text><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5" fill="none" stroke="#f0f6fc" stroke-width="2" transform="translate(230 18) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+ </g>
+ <path d="M611 380H725m-26-26 26 26-26 26" stroke="#9070ff" opacity=".18" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <path d="M611 380H725m-26-26 26 26-26 26" stroke="url(#beam)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <g transform="translate(1071 322) rotate(-12)">
+  <path d="M0 0l44 32-19 2 11 23-10 5-11-23L0 54Z" stroke="#101323" fill="#fff" stroke-width="3.5" stroke-linejoin="round"/>
+ </g>
+</g></svg>

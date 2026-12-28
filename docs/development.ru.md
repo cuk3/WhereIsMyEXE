@@ -4,29 +4,25 @@
 
 ## Локальная сборка
 
-Используй Node.js 24 и npm. Проверенная версия Node.js указана в [.nvmrc](../.nvmrc). Версии пакетов зафиксированы в [package-lock.json](../package-lock.json). Для работы готового Action установка npm-пакетов не требуется.
+Используй Node.js 24 и npm. Проверенная версия Node.js указана в [.nvmrc](../.nvmrc). Версии пакетов зафиксированы в [package-lock.json](../package-lock.json). Для браузерных тестов нужны Python 3.11, Playwright и Edge или Chromium.
 
 Из корня репозитория запусти установку зависимостей, тесты и сборку.
 
 ```sh
 npm ci
+python -m pip install playwright==1.66.1
+python -m playwright install chromium
 npm test
-npm run build
-```
-
-Для браузерных тестов нужны Python 3, Playwright и Edge или Chromium. Установи Playwright командой `python -m pip install playwright`. Если Edge отсутствует, установи Chromium командой `python -m playwright install chromium`.
-
-```sh
 npm run e2e
 node scripts/samples.mjs
-npm run dev
+git diff -- dist/index.cjs examples/
 ```
 
-Открой [локальную страницу](http://127.0.0.1:4173/). Автономный HTML находится в `.build/index.html`. Скрипт `scripts/samples.mjs` обновляет примеры для обеих языковых версий README после браузерных тестов. Перед коммитом проверь изменения в `examples/` и в собранном Action `dist/index.cjs`.
+На Linux используй `python -m playwright install --with-deps chromium`, чтобы установить также системные библиотеки. `npm test` собирает автономный HTML в `.build/index.html` и Action в `dist/index.cjs` перед запуском тестов Node.js. Скрипт `scripts/samples.mjs` обновляет примеры для обеих языковых версий README после браузерных тестов. Чтобы попробовать конструктор, запусти `npm run dev` и открой [локальную страницу](http://127.0.0.1:4173/).
 
-Для публикации конструктора задай `ACTION_SHA` с полным SHA проверенного коммита. Без этой переменной сборка ищет SHA в `action.lock`, затем в последнем коммите, который изменил `dist/index.cjs`. Если SHA определить не удалось, сайт предложит только статический экспорт.
+Для проверки автоматического экспорта задай в `ACTION_SHA` полный SHA коммита перед сборкой HTML. При публикации конструктора используй полный SHA коммита Action, опубликованного в публичном репозитории. Без этой переменной сборка ищет SHA в `action.lock`, затем в последнем коммите, который изменил `dist/index.cjs`. Если SHA определить не удалось, сайт предложит только статический экспорт.
 
-Тесты используют сохранённые данные GitHub, проверяют права, работу с Git во временном репозитории и экспорт из браузера. Полученные SVG и Markdown побайтно сравниваются с результатом Node.js. Локальные тесты ничего не публикуют.
+[CI репозитория](../.github/workflows/ci.yml) использует Node.js 24 и Chromium. В `ACTION_SHA` подставляется `github.sha` проверяемой ревизии. Для `push` это отправленный коммит, для `pull_request` — результат пробного слияния на GitHub. У проверки есть права только на чтение. Тесты сопоставляют экспорт браузера и Node.js побайтно, используют сохранённые данные релизов, проверяют права и работу с имитацией Git Data API. [События GitHub и выбор SHA](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
 
 ## Как проверить установленный комплект
 

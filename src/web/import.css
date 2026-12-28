@@ -50,6 +50,28 @@
 #selectFiles {
   margin: 0 0 12px;
 }
+#copyHint {
+  margin: -7px 0 15px;
+  line-height: 1.5;
+  text-align: right;
+}
+#resume {
+  margin: 12px 4px 0;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#resume button {
+  color: var(--violet);
+  white-space: normal;
+  text-decoration: underline;
+  margin-left: 6px;
+}
+@media (max-width: 700px) {
+  #copyHint {
+    text-align: left;
+  }
+}
 #status {
   padding: 12px 4px 0;
   color: #23614b;

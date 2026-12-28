@@ -9,6 +9,7 @@ import demo from './demo.json'
 import multi from './localsend.json'
 import {
   slot,
+  isCLI,
   targetName,
   formatName,
   platforms,
@@ -146,6 +147,7 @@ function updateTargets() {
         (archName(f) || t('CPU не указан', 'CPU unknown')) +
         ' <b>' +
         formatName(f) +
+        (isCLI(f) ? ' · CLI' : '') +
         '</b>'
       b.onclick = () => change([k], !enabled)
       buttons.append(b)
@@ -260,6 +262,7 @@ function compare(links) {
   }
 }
 function render() {
+  if (suspended) return translate()
   const links = selected()
   updateControls()
   buildBlock(links)
@@ -379,9 +382,12 @@ document.addEventListener('keydown', (e) => {
 qa('.copy').forEach(
   (b) =>
     (b.onclick = async () => {
+      if (suspended) return
+      const text = markdown
       try {
-        await navigator.clipboard.writeText(markdown)
+        await navigator.clipboard.writeText(text)
       } catch {
+        if (suspended || text !== markdown) return
         let t = document.createElement('textarea')
         t.value = markdown
         document.body.append(t)
@@ -409,7 +415,38 @@ const originalPreview = {
   home: $('repoHome').href,
 }
 const defaultURL = 'https://github.com/'
+let suspended = false,
+  loadedURL = ''
+function suspendProject() {
+  // Retain the last selection for explicit restoration, but discard all export surfaces.
+  suspended = true
+  markdown = ''
+  bundle = {}
+  $('md').textContent = ''
+  $('dialog').close()
+  $('contents').replaceChildren()
+  $('toast').hidden = true
+  document.querySelector('main').hidden = true
+  $('resume').hidden = false
+  for (const b of qa('.copy, #export, #install')) b.disabled = true
+  translate()
+}
+function resumeProject() {
+  suspended = false
+  document.querySelector('main').hidden = false
+  $('resume').hidden = true
+  for (const b of qa('.copy, #install')) b.disabled = false
+  render()
+}
+$('restore').onclick = () => {
+  cancelPending()
+  $('url').value = loadedURL
+  if (loadedURL) releaseStatus()
+  else status()
+  resumeProject()
+}
 function switchProject(project, scroll = true, preserve = false) {
+  loadedURL = $('url').value
   customProject = project !== example
   isDemo = !customProject
   current = project.release || null
@@ -448,7 +485,7 @@ function switchProject(project, scroll = true, preserve = false) {
   $('releaseHint').hidden = !customProject
   $('demoStamp').hidden = current !== demo && current !== multi
   $('selectFiles').hidden = !current || isDemo
-  render()
+  resumeProject()
   $('dialog').close()
   if (scroll) scrollPreview()
 }
@@ -552,7 +589,7 @@ function checkSelection(chosen) {
   }
 }
 function projectForm() {
-  const prior = !current ? files : []
+  const prior = !suspended && !current ? files : []
   show(
     t('Ссылки на файлы', 'Direct links'),
     '<form id="fileForm"><p>' +
@@ -596,7 +633,10 @@ function projectForm() {
       host.replaceChildren()
       try {
         const item = parseAsset(input.value, '', i)
-        if (item) read = targetFields(host, item.asset, f?.url === input.value ? f : item.asset)
+        if (item) {
+          read = targetFields(host, item.asset, f?.url === input.value ? f : item.asset)
+          if (isCLI(item.asset)) host.append(t('CLI · Командная строка', 'CLI · Command line'))
+        }
       } catch {
         /* Validate the complete URL on submit. */
       }
@@ -631,6 +671,7 @@ function projectForm() {
       const picked = items.map((x) => x.asset)
       checkSelection(picked)
       cancelPending()
+      $('url').value = ''
       status('')
       switchProject({ ...items[0], files: picked })
     } catch (error) {
@@ -642,6 +683,11 @@ function projectForm() {
 }
 
 $('project').onclick = projectForm
+$('manual').onclick = () => {
+  cancelPending()
+  status()
+  projectForm()
+}
 function openFiles(list, confirm = false) {
   const title = customProject ? projectName : 'Microsoft PowerToys'
   let body =
@@ -706,6 +752,18 @@ const t = (ru, en) => (locale === 'ru' ? ru : en)
 const tr = (s) => (locale === 'en' ? dictionary[s] || s : s)
 function translate() {
   document.documentElement.lang = locale
+  $('copyHint').textContent = t(
+    'Для Markdown нужны SVG из ZIP. Перенеси папку whereismyexe/ в корень репозитория.',
+    'Markdown needs the SVGs from the ZIP. Copy whereismyexe/ to the repository root.',
+  )
+  if (suspended) {
+    $('resume').querySelector('span').textContent = t(
+      'Экспорт приостановлен. Загрузи релиз или вернись к проекту.',
+      'Export paused. Load a release or return to the previous project.',
+    )
+    $('restore').textContent = t('Вернуться к ', 'Return to ') + projectName
+    $('manual').textContent = t('Ссылки вручную', 'Direct links')
+  }
   $('submitRepo').textContent = pending ? t('Отмена', 'Cancel') : t('Найти релиз', 'Find release')
   $('language').textContent = locale === 'en' ? 'RU' : 'EN'
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
@@ -847,7 +905,8 @@ function buildBlock(links) {
   $('demoStamp').textContent = t('ДЕМО · СОХРАНЁННЫЙ РЕЛИЗ', 'DEMO · SAVED RELEASE')
   if (!isDemo) $('files').innerHTML = links.length + ' ' + t('выбрано', 'selected') + icon('right', 15)
 }
-function install(download = false) {
+function install() {
+  if (suspended) return
   const auto = state.mode !== 'static'
   const list = Object.keys(bundle)
     .map((k) => '<div><code>' + xml(k) + '</code></div>')
@@ -900,6 +959,7 @@ function install(download = false) {
   }
 }
 function saveZip() {
+  if (suspended || invalid) return
   const u = URL.createObjectURL(zip(bundle)),
     a = document.createElement('a')
   a.href = u
@@ -948,7 +1008,7 @@ function loadMulti(scroll = true) {
   status()
   const title = 'localsend/localsend'
   const sampleFiles = analyze(title, multi)
-    .filter((r) => r.file && r.file.platform && !r.name.startsWith('LocalSend-CLI'))
+    .filter((r) => r.file && r.file.platform && !isCLI(r.file))
     .map((r) => r.file)
   switchProject(
     {
@@ -994,11 +1054,13 @@ function askFiles(project, existing = false) {
   const possible = rows
     .filter((r) => r.file)
     .map((r) => r.file)
-    .sort((a, b) => Number(!a.platform) - Number(!b.platform) || order(a, b))
+    .sort(
+      (a, b) => Number(isCLI(a)) - Number(isCLI(b)) || Number(!a.platform) - Number(!b.platform) || order(a, b),
+    )
   const duplicates = new Set(),
     unique = new Map()
   for (const f of possible) {
-    if (!f.platform) continue
+    if (!f.platform || isCLI(f)) continue
     const key = slot(f)
     if (unique.has(key)) duplicates.add(key)
     unique.set(key, f)
@@ -1007,7 +1069,7 @@ function askFiles(project, existing = false) {
   const excluded = rows.filter((r) => !r.file)
   const initial = existing ? selected() : [...unique.values()].slice(0, 32)
   const groups = new Map()
-  for (const f of possible.filter((f) => f.platform === 'windows' && f.scope !== 'file')) {
+  for (const f of possible.filter((f) => !isCLI(f) && f.platform === 'windows' && f.scope !== 'file')) {
     const key = family(f)
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(f)
@@ -1036,6 +1098,12 @@ function askFiles(project, existing = false) {
         'Выбери один файл на каждое сочетание ОС, архитектуры и формата. Если архитектура неизвестна, её можно не выводить.',
         'Pick one file per platform, architecture and format. Leave an unknown architecture unspecified to hide it on the button.',
       ) +
+      (possible.some(isCLI)
+        ? t(
+            ' Внизу отдельно перечислены версии для командной строки (CLI). Отметь их вручную, если они нужны.',
+            ' Command-line builds (CLI) are listed separately below. Select them explicitly if needed.',
+          )
+        : '') +
       '</p><div class="presets">' +
       presets +
       '<button type="button" class="subtle" id="clearPicks">' +
@@ -1061,10 +1129,12 @@ function askFiles(project, existing = false) {
   )
   let group
   const fields = possible.map((f) => {
-    if (group !== f.platform || (!group && !$('candidates').childElementCount)) {
-      group = f.platform
+    const section = (isCLI(f) ? 'CLI · ' : '') +
+      (platforms[f.platform] || t('Платформа не указана', 'Unspecified platform'))
+    if (group !== section) {
+      group = section
       const heading = document.createElement('h4')
-      heading.textContent = platforms[group] || t('Платформа не указана', 'Unspecified platform')
+      heading.textContent = section
       $('candidates').append(heading)
     }
     const before = existing && files.find((a) => a.id === f.id)
@@ -1082,6 +1152,7 @@ function askFiles(project, existing = false) {
       xml(f.name) +
       '</code><small>' +
       [
+        isCLI(f) ? t('CLI · Командная строка', 'CLI · Command line') : '',
         archName(f) || t('Архитектура не указана', 'Unspecified CPU'),
         formatName(f),
         scope(f, locale),
@@ -1206,6 +1277,7 @@ $('search').onsubmit = async (e) => {
     return
   }
   cancelPending()
+  suspendProject()
   const task = new AbortController()
   pending = task
   task.input = input
@@ -1219,6 +1291,7 @@ $('search').onsubmit = async (e) => {
     status(t('Получаю релиз и вложения…', 'Loading release assets…'))
     const title = info.full_name,
       release = await api.release(title, ask.tag)
+    task.signal.throwIfAborted()
     const rows = analyze(title, release)
     if (!rows.some((row) => row.file)) throw new Failure('NO_SUPPORTED_ASSET', '')
     const history = ask.tag ? null : await api.previous(title, release)
@@ -1240,24 +1313,22 @@ $('search').onsubmit = async (e) => {
       ask.repo.toLowerCase() !== title.toLowerCase() ||
       !picked.length ||
       picked.length > 32 ||
-      rows.some((r) => r.file && !r.file.platform) ||
+      rows.some((r) => r.file && (!r.file.platform || isCLI(r.file))) ||
       new Set(picked.map(slot)).size !== picked.length
     ) {
       status(title + ' · ' + t('Подтверди выбор файлов.', 'Review the release files.'))
       askFiles(project)
     } else start({ ...project, files: picked })
   } catch (err) {
-    if (!task.signal.aborted)
-      status(errorText(err) + ' ' + t('Внизу остался ', 'Still showing ') + projectName + '.', true)
+    if (!task.signal.aborted) status(errorText(err), true)
   } finally {
     if (pending === task) cancelPending()
   }
 }
 $('url').oninput = () => {
-  if (pending) {
-    cancelPending()
-    status()
-  }
+  cancelPending()
+  status()
+  suspendProject()
 }
 $('help').onclick = () =>
   show(

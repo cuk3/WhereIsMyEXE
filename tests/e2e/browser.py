@@ -5,14 +5,22 @@ import json,sys,zipfile,xml.etree.ElementTree as ET,subprocess
 root=Path('.build')
 url=Path('.build/index.html').resolve().as_uri()
 demo=json.loads(Path('src/web/demo.json').read_text())
+multi=json.loads(Path('src/web/localsend.json').read_text())
+cli_only=False
 def handler(route):
     r=route.request.url
-    if '/assets?' in r: value=demo['assets']
-    elif '/releases/latest' in r or '/releases/tags/' in r: value=demo
-    elif '/releases?' in r:value=[demo]
-    elif r.endswith('/microsoft/PowerToys'):value={'full_name':'microsoft/PowerToys','default_branch':'main'}
-    else: return route.fulfill(status=404,json={})
-    route.fulfill(json=value,headers={'Access-Control-Allow-Origin':'*'})
+    headers={'Access-Control-Allow-Origin':'*'}
+    repo='localsend/localsend' if '/localsend/localsend' in r else 'microsoft/PowerToys'
+    fixture=multi if repo=='localsend/localsend' else demo
+    if '/assets?' in r:
+        value=fixture['assets']
+        if fixture is multi and cli_only:
+            value=[next(a for a in value if 'CLI' in a['name'] and a['name'].endswith('.exe'))]
+    elif '/releases/latest' in r or '/releases/tags/' in r: value=fixture
+    elif '/releases?' in r:value=[fixture]
+    elif r.endswith('/'+repo):value={'full_name':repo,'default_branch':'main'}
+    else: return route.fulfill(status=429 if r.endswith('/limited/project') else 404,json={},headers=headers)
+    route.fulfill(json=value,headers=headers)
 with sync_playwright() as pw:
     try:b=pw.chromium.launch(channel='msedge',headless=True)
     except Exception:b=pw.chromium.launch(headless=True)
@@ -39,18 +47,35 @@ with sync_playwright() as pw:
                 folder=root/name;z.extractall(folder)
                 subprocess.run(['node','tests/parity.mjs',str(folder)],check=True)
             return z.namelist()
+    def suspended():
+        assert p.locator('#restore').is_visible()
+        assert p.locator('#export').is_disabled() and p.locator('#install').is_disabled()
+        assert all(el.is_disabled() for el in p.locator('.copy').all())
+        assert not p.text_content('#md') and not p.is_visible('#code')
+        assert not p.locator('#getKit').count()
+    def search(value):
+        p.fill('#url',value)
+        suspended()
+        p.press('#url','Enter')
     assert p.locator('#links a').count()==6, errors
     assert p.locator('#arch .platform').count()==4
     snap('start')
     download('multi-default')
     for lang in ['en','ru']:
         if lang=='ru':p.click('#language')
+        assert p.is_visible('#copyHint')
+        hint=p.inner_text('#copyHint')
+        for word in ('SVG','ZIP','whereismyexe/', 'корень' if lang=='ru' else 'root'):
+            assert word in hint
         for n in [320,390,768,1024,1440]:
             p.set_viewport_size({'width':n,'height':900})
             for view in ['preview','compare','code']:
                 pick('view',view)
                 assert p.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),(lang,n,view)
                 if view=='compare':assert p.locator('.pair img').count()==12
+                if view=='code':
+                    guide=p.inner_text('#code p')
+                    assert all(word in guide for word in ('SVG','ZIP','whereismyexe/', 'корень' if lang=='ru' else 'root'))
             pick('view','preview')
             if n==390:snap('multi-mobile-'+lang)
     assert p.inner_text('#submitRepo')=='Найти релиз'
@@ -90,12 +115,19 @@ with sync_playwright() as pw:
     snap('powertoys')
     for lang in ['en','ru']:
         if lang=='ru':p.click('#language')
+        assert p.is_visible('#copyHint')
+        hint=p.inner_text('#copyHint')
+        for word in ('SVG','ZIP','whereismyexe/', 'корень' if lang=='ru' else 'root'):
+            assert word in hint
         for n in [320,390,768,1024,1440]:
             p.set_viewport_size({'width':n,'height':900})
             for view in ['preview','compare','code']:
                 pick('view',view)
                 assert p.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),(lang,n,view)
                 if view=='compare':assert p.locator('.pair img').count()==12
+                if view=='code':
+                    guide=p.inner_text('#code p')
+                    assert all(word in guide for word in ('SVG','ZIP','whereismyexe/', 'корень' if lang=='ru' else 'root'))
             pick('view','preview')
             if n==390:snap('mobile-'+lang)
     for k in ['native','minimal','fluent','retro','terminal','custom']:
@@ -128,7 +160,8 @@ with sync_playwright() as pw:
     pick('mode','static')
     assert all(not n.startswith('.github/') for n in download('static'))
     p.click('#project')
-    p.fill('#url-0','https://github.com/example-owner/clicky/releases/download/2.0/test-x64.exe')
+    p.fill('#url-0','https://github.com/example-owner/clicky/releases/download/2.0/test_cLi-x64.exe')
+    assert 'CLI' in p.inner_text('#manualList')
     p.click('#addLink')
     p.fill('#url-1','https://github.com/example-owner/clicky/releases/download/2.0/test-aarch64.dmg')
     p.click('#addLink')
@@ -140,6 +173,8 @@ with sync_playwright() as pw:
     assert p.locator('#links a').count()==3
     assert 'ios-generic-zip' in p.locator('#md').text_content()
     assert 'clicky' in p.locator('#md').text_content()
+    assert ' CLI (' in p.text_content('#md')
+    assert not p.input_value('#url')
     p.click('#example')
     p.fill('#url','https://bad.invalid/example/test')
     p.click('#submitRepo')
@@ -152,16 +187,90 @@ with sync_playwright() as pw:
     p.locator('#rules button[type=submit]').press('Enter')
     assert p.locator('#mode [data-v=commit]').is_disabled()
     assert p.locator('#status button').is_visible()
-    p.route('https://api.github.com/repos/slow/first',lambda route:None)
-    p.fill('#url','slow/first')
+    # Project A is a successful import. No stale code or kit, including from the open dialog.
+    url_a=p.input_value('#url')
+    md_a=p.text_content('#md')
+    pick('view','code')
+    p.click('#install')
+    assert p.is_visible('#getKit')
+    p.evaluate("""() => {
+        const input = document.getElementById('url')
+        input.value = 'invalid'
+        input.dispatchEvent(new Event('input'))
+    }""")
+    suspended()
+    assert not p.is_visible('#dialog')
     p.press('#url','Enter')
-    p.wait_for_selector('#status:visible')
-    p.fill('#url','microsoft/PowerToys')
-    p.press('#url','Enter')
+    p.wait_for_selector('#status.warn')
+    suspended()
+    p.click('#restore')
+    assert p.input_value('#url')==url_a and p.text_content('#md')==md_a
+    assert p.locator('#mode [data-v=commit]').is_disabled()
+    for value,reason in [('missing/project','недоступен'),('limited/project','Лимит')]:
+        search(value)
+        p.wait_for_selector('#status.warn')
+        assert reason in p.inner_text('#status')
+        suspended()
+    p.click('#language')
+    suspended()
+    search('localsend/localsend')
     p.wait_for_selector('#rules')
-    p.locator('[data-pair]').first.press('Enter')
-    p.locator('#rules button[type=submit]').press('Enter')
-    assert p.locator('#repoPath').text_content()=='microsoft/PowerToys'
+    p.keyboard.press('Escape')
+    suspended()
+    p.click('#restore')
+    assert p.text_content('#md')==md_a
+    download('restored')
+    # Resolve an old request after B succeeds, even when the transport ignored abort.
+    p.evaluate("""() => {
+        const original = window.fetch
+        window.fetch = (url, opts) => url.endsWith('/repos/slow/first')
+            ? new Promise(resolve => {
+                window.finishSlow = () => resolve(Response.json({full_name:'microsoft/PowerToys',default_branch:'main'}))
+            }) : original(url, opts)
+        Object.defineProperty(navigator, 'clipboard', {value:{writeText: async text => window.copied=text}})
+    }""")
+    search('slow/first')
+    p.wait_for_function('!!window.finishSlow')
+    suspended()
+    p.click('#submitRepo')
+    assert 'cancelled' in p.inner_text('#status')
+    suspended()
+    search('slow/first')
+    suspended()
+    search('localsend/localsend')
+    p.wait_for_selector('#rules')
+    candidates=p.locator('.candidate')
+    cli=candidates.filter(has_text='LocalSend-CLI')
+    assert candidates.count()==22 and cli.count()==8
+    assert cli.locator('input:checked').count()==0
+    assert all('CLI' in hint.inner_text() for hint in cli.locator('small').all())
+    assert candidates.locator('input:checked').count()==14
+    p.click('#rules button[type=submit]')
+    p.evaluate('window.finishSlow()')
+    p.wait_for_function("document.getElementById('submitRepo').textContent==='Find release'")
+    assert p.text_content('#repoPath')=='localsend/localsend'
+    md_b=p.text_content('#md')
+    assert 'PowerToys' not in md_b and 'localsend/localsend' in md_b and 'CLI' not in md_b
+    p.click('.head .copy')
+    assert p.evaluate('window.copied')==md_b
+    download('imported-localsend')
+    # A CLI-only release must still ask for an explicit choice.
+    cli_only=True
+    search('localsend/localsend')
+    p.wait_for_selector('#rules')
+    assert candidates.count()==1 and not cli.locator('input:checked').count()
+    p.click('#rules button[type=submit]')
+    assert p.text_content('#issue')
+    cli.locator('input[type=checkbox]').check()
+    p.click('#rules button[type=submit]')
+    assert 'CLI' in p.inner_text('#arch')
+    assert ' CLI (' in p.text_content('#md')
+    download('only-cli')
+    with zipfile.ZipFile(root/'only-cli.zip') as archive:
+        assert ' CLI · EXE' in archive.read('INSTALL.md').decode()
+    p.click('#selectFiles')
+    assert cli.locator('input:checked').count()==1
+    p.click('#close')
     assert not errors,errors
     b.close()
     print('Browser checks complete.')

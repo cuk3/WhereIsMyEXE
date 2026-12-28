@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement to the builder, Action or documentation.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workflow and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: Describe the result you want. A public example or a screenshot without private information is welcome.
+    validations:
+      required: true

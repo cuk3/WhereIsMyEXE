@@ -76,7 +76,8 @@ function archName(f) {
   }[f.arch];
 }
 var platformName = (f) => platforms[f.platform || "windows"];
-var targetName = (f) => [platformName(f), archName(f)].filter(Boolean).join(" ");
+var isCLI = (f) => /(?:^|[^a-z0-9])cli(?:$|[^a-z0-9])/i.test(f.name || "");
+var targetName = (f) => [platformName(f), archName(f), isCLI(f) ? "CLI" : ""].filter(Boolean).join(" ");
 var iconName = (p) => p === "windows" ? "win" : p;
 var slots = /* @__PURE__ */ new Set(["windows-x64", "windows-arm64"]);
 for (const platform of systems)
@@ -466,6 +467,9 @@ function tintToContrast(color, background, target = 4.5) {
   return onColor(background);
 }
 function make(f, style, mode, state, count) {
+  const cli = isCLI(f);
+  const key = slot(f);
+  if (cli && !f.platform) f = { ...f, platform: "windows" };
   const s = state, dark = mode === "dark", ru = s.lang === "ru", arch = archName(f);
   const title = targetName(f), down = ru ? "Скачать" : "Download", bytes = size(f), showSize = s.size && !!f.size;
   const txtSize = showSize ? " · " + bytes : "", fileType = f.platform ? formatName(f) : f.name.toLowerCase().endsWith(".msi") ? "MSI" : f.name.toLowerCase().endsWith(".zip") ? "ZIP" : "EXE";
@@ -511,7 +515,7 @@ function make(f, style, mode, state, count) {
     return "url(#" + id2 + ")";
   }
   if (style === "native") {
-    const primary = count === 1 ? s.prefer !== "none" : slot(f) === s.prefer;
+    const primary = count === 1 ? s.prefer !== "none" : key === s.prefer;
     const bg = primary ? dark ? "#238636" : "#1f883d" : dark ? "#212830" : "#f6f8fa";
     const outline = primary ? dark ? "#34a24b" : "#1a7536" : dark ? "#3d444d" : "#d1d9e0";
     const fg = primary ? "#ffffff" : regular;
@@ -670,7 +674,7 @@ function make(f, style, mode, state, count) {
     const arrowX = w - 37;
     line("M" + arrowX + " 21h7v9h5l-8.5 9-8.5-9h5Z", "#000080");
     p.push("</g>");
-    textAt(withIcon ? 60 : 19, 27, title, 15, 700, "#050505", "start", face);
+    textAt(withIcon ? 60 : 19, 27, title, 15, 700, "#050505", "start", face, cli ? 164 : 0);
     textAt(
       withIcon ? 60 : 19,
       44,
@@ -689,7 +693,7 @@ function make(f, style, mode, state, count) {
     box(0.5, 0.5, w - 1, h - 1, 6, "#0d1b19", stroke);
     textAt(14, 24, ">", 16, 700, fg, "start", mono);
     if (f.platform) {
-      const command = (ru ? "скачать" : "download") + " " + [f.platform, f.arch === "generic" ? "" : f.arch].filter(Boolean).join("-");
+      const command = (ru ? "скачать" : "download") + " " + [f.platform, f.arch === "generic" ? "" : f.arch, cli ? "CLI" : ""].filter(Boolean).join("-");
       textAt(32, 24, command, 13, 600, "#ecfff7", "start", mono, w - 91);
       box(36 + Math.min(w - 91, command.length * 7.93), 12, 7, 14, 0, fg);
     } else {
@@ -750,6 +754,7 @@ function make(f, style, mode, state, count) {
         h / 2 + 4.5,
         (f.platform ? [
           f.arch === "generic" ? "" : f.platform === "macos" && f.arch === "arm64" ? "ARM64" : arch,
+          cli ? "CLI" : "",
           fileType
         ].filter(Boolean).join(" ") : arch) + txtSize,
         12.5,
@@ -820,17 +825,13 @@ function block(s, files, tag, rel) {
     const name = base + ".svg", alt = base + "-dark.svg";
     bundle[name] = light.svg;
     const img = '<img src="./' + name + '" alt="' + xml(light.alt) + '" width="' + light.w + '">';
-    const pic = [];
+    let picture = img;
     if (dark.svg !== light.svg) {
       bundle[alt] = dark.svg;
-      pic.push(
-        "    <picture>",
-        '      <source media="(prefers-color-scheme: dark)" srcset="./' + alt + '">',
-        "      " + img,
-        "    </picture>"
-      );
-    } else pic.push("    " + img);
-    rows.push(['  <a href="' + xml(f.url) + '">', ...pic, "  </a>"].join("\n"));
+      const source = '<source media="(prefers-color-scheme: dark)" srcset="./' + alt + '">';
+      picture = "<picture>" + source + img + "</picture>";
+    }
+    rows.push('  <a href="' + xml(f.url) + '">' + picture + "</a>");
     return { f, light, dark };
   });
   const markdown = [

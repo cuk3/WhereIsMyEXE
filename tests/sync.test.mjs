@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import lib from '../.build/library.cjs'
 import { repo, settings, original, release } from './shared.mjs'
-function makeRepo(t, mode = 'commit', cfg = settings(mode)) {
+function makeRepo(t, mode = 'commit', cfg = settings(mode), readme = original) {
   const dir = mkdtempSync(join(tmpdir(), 'whereismyexe-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim()
@@ -16,7 +16,7 @@ function makeRepo(t, mode = 'commit', cfg = settings(mode)) {
   git('config', 'core.autocrlf', 'false')
   mkdirSync(join(dir, '.github'))
   writeFileSync(join(dir, lib.CFG), JSON.stringify(cfg))
-  writeFileSync(join(dir, lib.README), original)
+  writeFileSync(join(dir, lib.README), readme)
   writeFileSync(join(dir, 'other.txt'), 'user data')
   git('add', '.')
   git('commit', '-qm', 'Initial')
@@ -50,8 +50,8 @@ test('T09 / T10 / T13 preview, apply and repeat in a temporary Git repository', 
   assert.equal(readFileSync(join(dir, 'other.txt'), 'utf8'), 'user data')
 })
 // Git Data API contract with real local Git objects, isolated refs and an in-memory PR queue.
-function harness(t, mode = 'commit', cfg) {
-  const { dir, git } = makeRepo(t, mode, cfg)
+function harness(t, mode = 'commit', cfg, readme) {
+  const { dir, git } = makeRepo(t, mode, cfg, readme)
   const root = '/repos/' + repo,
     bot = 'github-actions[bot]',
     branch = 'whereismyexe/update'
@@ -148,7 +148,7 @@ function harness(t, mode = 'commit', cfg) {
   }
   const run = (opts = {}) =>
     lib.sync(api, { repo, mode, check: false, wait: async (ms) => state.waits.push(ms), ...opts })
-  return { git, state, head, run }
+  return { dir, git, state, head, run }
 }
 test('T09 / T10 / T14 target trunk, retry on base change, one atomic commit, repeat without writes', async (t) => {
   const { git, run, head, state } = harness(t)
@@ -235,3 +235,37 @@ test('Cross-platform sync updates chosen slots only, retries are idempotent and 
   await assert.rejects(run(), { code: 'MISSING_ASSET', message: /ios-arm64-ipa/ })
   assert.equal(head('trunk'), sha)
 })
+
+for (const mode of ['commit', 'pr'])
+  for (const schemaVersion of [1, 2])
+    test('Schema ' + schemaVersion + ' · ' + mode + ' updates only the marked block and repeats cleanly', async (t) => {
+      const fixture = (v) => release(v, ['sample-CLI-' + v + '-windows-x64.exe'])
+      const rule = lib.ruleFor(lib.analyze(repo, fixture('1.0'))[0].file)
+      if (schemaVersion === 1) delete rule.platform
+      const cfg = { ...settings(mode), schemaVersion, buttons: [rule], primary: lib.slot(rule) }
+      const before = '\uFEFF# My project\r\n~~~md\r\n' + lib.START + '\r\n' + lib.END + '\r\n~~~\r\n'
+      const after = '\r\n\r\n[Optional credit](https://github.com/cuk3)\r\nfooter  '
+      const readme = before + lib.START + '\r\nold\r\n' + lib.END + after
+      const { dir, state, run } = harness(t, mode, cfg, readme)
+      const raw = (branch, name) =>
+        execFileSync('git', ['show', branch + ':' + name], { cwd: dir, encoding: 'utf8' })
+      const target = mode === 'pr' ? 'whereismyexe/update' : 'trunk'
+      for (const version of ['1.1', '1.2']) {
+        const r = fixture(version)
+        state.r = r
+        const result = await run()
+        assert.equal(result.status, mode === 'pr' ? 'pr' : 'committed')
+        const expected = lib.block(lib.view(cfg), lib.resolve(repo, cfg.buttons, r), r.tag_name, r.html_url)
+        assert.equal(raw(target, lib.README), before + expected.markdown.trimEnd().replaceAll('\n', '\r\n') + after)
+        assert(!expected.markdown.includes('github.com/cuk3'))
+        for (const [path, svg] of Object.entries(expected.bundle)) {
+          assert.equal(raw(target, path), svg)
+          assert.match(svg, /<text [^>]+>[^<]*CLI[^<]*<\/text>/)
+        }
+        if (mode === 'pr') assert.equal(raw('trunk', lib.README), readme)
+        const writes = state.writes.length
+        assert.equal((await run()).status, 'unchanged')
+        assert.equal(state.writes.length, writes)
+        assert.equal(state.prs.length, mode === 'pr' ? 1 : 0)
+      }
+    })

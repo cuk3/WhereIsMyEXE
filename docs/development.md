@@ -2,20 +2,23 @@
 
 **English** · [Русский](development.ru.md)
 
-Use Node.js 24 (tested with 24.13.0) and the committed npm lockfile. There are no runtime npm dependencies.
+Use Node.js 24 and the committed npm lockfile. The browser tests need Python 3.11, Playwright and Edge or Chromium. Run these commands from the repository root.
 
 ```sh
 npm ci
+python -m pip install playwright==1.66.1
+python -m playwright install chromium
 npm test
-npm run build
 npm run e2e
 node scripts/samples.mjs
-npm run dev
+git diff -- dist/index.cjs examples/
 ```
 
-The browser tests use Python 3, Playwright and Edge or Chromium. Install with `python -m pip install playwright` and, if needed, `python -m playwright install chromium`. After the browser tests, `node scripts/samples.mjs` generates the English and Russian README examples. Open [localhost](http://127.0.0.1:4173/) for development. The self-contained HTML is in `.build/index.html`. The checked-in Action runs `dist/index.cjs`. Review any diff in that bundle after rebuilding.
+On Linux, use `python -m playwright install --with-deps chromium` to install system libraries too. `npm test` builds the self-contained HTML in `.build/index.html` and the Action in `dist/index.cjs` before running the Node.js tests. After the browser tests, `node scripts/samples.mjs` generates the English and Russian README examples. Run `npm run dev` and open [localhost](http://127.0.0.1:4173/) to try the builder.
 
-Production builds set `ACTION_SHA` to the full tested Git commit. Without this variable the build reads `action.lock` or the latest commit touching the Action bundle in a Git checkout. Without any pin the site allows static exports only. The local tests cover saved GitHub metadata, permissions, a simulated Git Data API backed by real Git objects, browser export and byte parity. They do not publish anything.
+Set `ACTION_SHA` to the full commit SHA before building the HTML to test automatic kit export. Production builds use the full SHA of the Action commit published in the public repository. Without this variable the build reads `action.lock`, then falls back to the latest commit touching `dist/index.cjs` in a Git checkout. With no pin, the site offers static exports only.
+
+[Repository CI](../.github/workflows/ci.yml) uses Node.js 24 and Chromium. It passes `github.sha` as the test pin for the revision being built, which is the pushed revision on `push` and GitHub's simulated merge on `pull_request`. This workflow has read-only repository access. The tests use saved release metadata and check the simulated Git Data API, permissions and byte parity between browser and Node exports. [GitHub event and SHA reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
 
 ## Local review of an installed kit
 

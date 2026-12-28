@@ -9,10 +9,12 @@
 <div class="row"><button id="language">EN</button><button id="help"><i data-i="help"></i>Как это работает</button><div class="pipe"></div><a href="https://github.com/cuk3/WhereIsMyEXE" target="_blank" rel="noopener"><i data-i="git"></i>GitHub<i data-i="out" data-s="15"></i></a></div>
 </div></header>
 <div class="wrap">
-<div class="head"><h1>Конструктор кнопок</h1><div class="row"><button class="secondary copy"><i data-i="copy"></i>Копировать Markdown</button><button id="export" class="solid" title="Скачать ZIP с Markdown и SVG"><i data-i="dl"></i>Скачать ZIP</button></div></div>
+<div class="head"><h1>Конструктор кнопок</h1><div class="row"><button class="secondary copy" aria-describedby="copyHint"><i data-i="copy"></i>Копировать Markdown</button><button id="export" class="solid" title="Скачать ZIP с Markdown и SVG"><i data-i="dl"></i>Скачать ZIP</button></div></div>
+<p id="copyHint" class="small"></p>
 <section class="card import">
 <form id="search"><div class="searchBox"><i data-i="git" data-s="22"></i><input id="url" aria-label="Репозиторий" placeholder="https://github.com/owner/repo" required autocomplete="off" spellcheck="false"><button type="button" class="subtle" id="multi">LocalSend</button><button type="button" class="subtle" id="example">PowerToys</button></div><button class="solid" id="submitRepo">Найти релиз</button></form>
-<div id="status" role="status" hidden></div></section>
+<div id="status" role="status" hidden></div>
+<div id="resume" hidden><span></span> <button id="restore" class="subtle"></button> <button id="manual" class="subtle"></button></div></section>
 <main><aside class="card">
 <div class="part">
 <div id="demoStamp">ДЕМО · СОХРАНЁННЫЙ РЕЛИЗ</div><div class="between"><h2>Репозиторий</h2><button class="subtle" id="project">Свой релиз</button></div>
@@ -95,7 +97,7 @@
  <div class="compareHeader"><span>Стиль</span><span><i data-i="sun" data-s="16"></i>Светлая тема</span><span><i data-i="moon" data-s="16"></i>Тёмная тема</span></div>
  <div id="pairs"></div>
 </section>
-<div class="codepane" id="code" hidden><h2>Блок для README.md</h2><p>Скачай ZIP и перенеси папку <code>whereismyexe</code> в корень репозитория. Вставь этот фрагмент в корневой README.md. В архиве есть все SVG для выбранного стиля. Если кнопки различаются на светлом и тёмном фоне, блок подключит нужный вариант автоматически.</p><pre id="md"></pre><button class="secondary copy"><i data-i="copy"></i>Копировать Markdown</button></div>
+<div class="codepane" id="code" hidden><h2>Блок для README.md</h2><p>Скачай ZIP и перенеси папку <code>whereismyexe/</code> в корень репозитория. Вставь этот фрагмент в корневой <code>README.md</code>. В архиве есть все SVG для выбранного стиля. Если кнопки различаются на светлом и тёмном фоне, блок подключит нужный вариант автоматически.</p><pre id="md"></pre><button class="secondary copy" aria-describedby="copyHint"><i data-i="copy"></i>Копировать Markdown</button></div>
 <div class="foot between"><div class="row"><i data-i="link" data-s="16"></i><span>Прямые ссылки на GitHub Releases</span></div><button id="targets">Проверить ссылки<i data-i="right" data-s="15"></i></button></div>
 </div></div></main></div>
 <dialog id="dialog"><div class="between"><h2 id="modalTitle"></h2><button id="close" class="icon" aria-label="Закрыть"><i data-i="close"></i></button></div><div id="contents"></div></dialog>

@@ -151,3 +151,51 @@ test('Schema matches supported combinations and retains the original Windows rul
     assert.deepEqual(r.arch.enum, lib.architectures[p])
   }
 })
+
+test('CLI is a filename token, not a substring or a schema change', () => {
+  for (const name of ['cli.exe', 'App_CLI-x64.exe', 'app.cLi.msi', 'App-cli-linux-x64.tar.gz'])
+    assert(lib.isCLI({ name }), name)
+  for (const name of ['Clicky-x64.exe', 'client.dmg', 'Eclipse.msi', 'app-acli.zip'])
+    assert(!lib.isCLI({ name }), name)
+  const fixture = JSON.parse(fs.readFileSync('src/web/localsend.json'))
+  const files = lib.analyze('localsend/localsend', fixture).flatMap((r) => (r.file ? [r.file] : []))
+  assert.equal(files.length, 22)
+  assert.equal(files.filter(lib.isCLI).length, 8)
+})
+
+test('All styles keep CLI visible, with adjacent link tags and matching light and dark SVGs', () => {
+  const r = release('1.2.3', ['app-CLI-1.2.3-windows-x64.exe', 'app_Cli-1.2.3-macos-arm64.tar.gz'])
+  const rules = lib.analyze(repo, r).map((row) => lib.ruleFor(row.file))
+  const { platform, ...legacy } = rules[0]
+  for (const schemaVersion of [1, 2])
+    for (const style of lib.styles)
+      for (const language of ['ru', 'en'])
+        for (const shape of style === 'custom' ? ['card', 'badge', 'line'] : [null]) {
+          const c = { ...settings(), schemaVersion, language, style, primary: 'none',
+            buttons: schemaVersion === 1 ? [legacy] : rules }
+          if (shape) c.custom = {
+            width: 240, height: shape === 'badge' ? 30 : 48, radius: 12, shape, color: '#6742de', logo: 'win',
+          }
+          const cfg = lib.config(c, repo)
+          const files = lib.resolve(repo, cfg.buttons, r)
+          const { markdown, previews, bundle } = lib.block(lib.view(cfg), files, r.tag_name, r.html_url)
+          const anchors = [...markdown.matchAll(/<a href="([^"]+\/download\/[^"]+)">([\s\S]*?)<\/a>/g)]
+          assert.equal(anchors.length, files.length)
+          assert(!markdown.includes('github.com/cuk3'))
+          for (const [i, { f, light, dark }] of previews.entries()) {
+            const [, href, html] = anchors[i]
+            assert.equal(href, f.url)
+            assert.equal(html.replace(/<[^>]+>/g, ''), '')
+            assert(html.includes('alt="' + light.alt + '"'))
+            for (const item of [light, dark]) {
+              assert(item.alt.includes('CLI'))
+              assert.match(item.svg, /<text [^>]+>[^<]*CLI[^<]*<\/text>/, style)
+            }
+            const src = html.match(/<img src="\.\/([^"]+)"/)[1]
+            assert.equal(bundle[src], light.svg)
+            const srcset = html.match(/<source media="\(prefers-color-scheme: dark\)" srcset="\.\/([^"]+)"/)
+            if (light.svg === dark.svg) assert.equal(srcset, null)
+            else assert.equal(bundle[srcset[1]], dark.svg)
+          }
+        }
+})

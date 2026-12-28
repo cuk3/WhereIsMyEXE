@@ -24,7 +24,7 @@ export const architectures = {
   ios: ['arm64', 'universal', 'generic'],
 } as const
 export type Arch = (typeof architectures)[Platform][number]
-type Target = { platform?: Platform; arch: Arch; format: Format }
+type Target = { platform?: Platform; arch: Arch; format: Format; name?: string }
 export const systems = Object.keys(platforms) as Platform[]
 export function supports(p: Platform, a: Arch, f: Format) {
   return (
@@ -57,7 +57,10 @@ export function archName(f: Target) {
   }[f.arch]
 }
 export const platformName = (f: Target) => platforms[f.platform || 'windows']
-export const targetName = (f: Target) => [platformName(f), archName(f)].filter(Boolean).join(' ')
+// Infer the label from the actual asset on every release, including legacy configurations.
+export const isCLI = (f: { name?: string }) => /(?:^|[^a-z0-9])cli(?:$|[^a-z0-9])/i.test(f.name || '')
+export const targetName = (f: Target) =>
+  [platformName(f), archName(f), isCLI(f) ? 'CLI' : ''].filter(Boolean).join(' ')
 export const iconName = (p: Platform) => (p === 'windows' ? 'win' : p)
 export const order = (a: Target, b: Target) => {
   const x = a.platform || 'windows',

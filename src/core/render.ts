@@ -34,17 +34,14 @@ export function block(s: any, files: Picked[], tag: string, rel: string) {
       alt = base + '-dark.svg'
     bundle[name] = light.svg
     const img = '<img src="./' + name + '" alt="' + xml(light.alt) + '" width="' + light.w + '">'
-    const pic = []
+    let picture = img
     if (dark.svg !== light.svg) {
       bundle[alt] = dark.svg
-      pic.push(
-        '    <picture>',
-        '      <source media="(prefers-color-scheme: dark)" srcset="./' + alt + '">',
-        '      ' + img,
-        '    </picture>',
-      )
-    } else pic.push('    ' + img)
-    rows.push(['  <a href="' + xml(f.url) + '">', ...pic, '  </a>'].join('\n'))
+      const source = '<source media="(prefers-color-scheme: dark)" srcset="./' + alt + '">'
+      picture = '<picture>' + source + img + '</picture>'
+    }
+    // GitHub underlines whitespace text nodes inside links. Keep spacing outside the anchor.
+    rows.push('  <a href="' + xml(f.url) + '">' + picture + '</a>')
     return { f, light, dark }
   })
   const markdown = [

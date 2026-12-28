@@ -2,11 +2,32 @@
 
 **English** · [Русский](README.ru.md)
 
-**Give visitors a direct download for their platform in your GitHub README.** Paste a repository URL, choose the builds to show and pick a design. The GitHub Action keeps your selected links, file sizes and version up to date.
+[![Latest release](https://img.shields.io/github/v/release/cuk3/WhereIsMyEXE)](https://github.com/cuk3/WhereIsMyEXE/releases/latest) [![CI](https://github.com/cuk3/WhereIsMyEXE/actions/workflows/ci.yml/badge.svg)](https://github.com/cuk3/WhereIsMyEXE/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Open the builder](https://cuk3.github.io/WhereIsMyEXE/) · [Live demo](https://github.com/cuk3/WhereIsMyEXE-demo#readme) · [Release](https://github.com/cuk3/WhereIsMyEXE/releases/latest)
+Turn a GitHub release file list into download buttons in your README. An optional GitHub Action keeps the selected links, sizes and version up to date.
 
-![Examples of six download button styles](examples/styles.svg)
+[Open the builder](https://cuk3.github.io/WhereIsMyEXE/) · [See the demo README](https://github.com/cuk3/WhereIsMyEXE-demo#readme) · [Download standalone HTML](https://github.com/cuk3/WhereIsMyEXE/releases/latest)
+
+![Before and after. A GitHub release file list becomes platform download buttons in the README.](examples/banner.svg)
+
+## Installation
+
+1. Paste a public GitHub URL or `owner/repo` into the builder and choose **Find release**. Try `cuk3/WhereIsMyEXE-demo` for text-only ZIPs from five platforms.
+2. Under **Platforms**, choose the files to show. **Files and rules** lists CLI builds separately and leaves them unchecked. Select them explicitly if needed, and keep one file per platform, CPU and format combination. Pick a style and update mode, then review the light and dark previews.
+3. Click **Download ZIP** and extract it. Copy `whereismyexe/` into the project root. **The Markdown needs the local SVG files in that folder.** If the kit contains a hidden `.github/` folder, copy its files into the matching locations under your existing `.github/`. Check for conflicts before replacing files.
+4. Paste the contents of `buttons.md` into the root `README.md`. Keep both marker comments on their own lines outside code fences. To reinstall, replace the existing marked block, including its comments. Commit the README and assets, then check the rendered README and click a download button.
+5. For automatic updates, commit the generated config and workflow to the default branch. Run **Actions → WhereIsMyEXE → Run workflow** on that branch. Leave **Preview without changing files** checked to inspect the proposed paths, then run again with it unchecked to apply the update.
+
+<details>
+<summary>Watch a short builder demo</summary>
+
+![The demo repository is loaded in the builder and its download buttons are previewed.](examples/demo.gif)
+
+</details>
+
+## Button styles
+
+![Six download button styles: Native, Fluent, Minimal, Retro, Terminal and Custom.](examples/styles.svg)
 
 ## Supported downloads
 
@@ -20,13 +41,7 @@
 
 The builder reads release metadata and uses filenames to identify platforms, formats and CPUs. It recognizes aliases such as `amd64`, `x86_64`, `aarch64` and `arm64-v8a`. Shared archives need a platform hint or your explicit choice. Supported tar suffixes include `.tar.gz`, `.tgz`, `.tar.xz`, `.tar.bz2` and `.tar.zst`. When a CPU is missing, the button shows the platform alone. You can fill in missing details under **Files and rules**. A download link to a package such as an IPA does not install it or check device compatibility.
 
-## Installation
-
-1. Paste a public `owner/repo` or GitHub URL into the [builder](https://cuk3.github.io/WhereIsMyEXE/) and choose **Find release**. Try `cuk3/WhereIsMyEXE-demo` for text-only ZIPs across five platforms.
-2. Under **Platforms**, click a platform to toggle the group or pick individual files. For example, show both Linux x64 DEB and AppImage while hiding RPM. If several files share the same platform, CPU and format, choose one in **Files and rules**. Review the filenames and patterns before exporting.
-3. Choose Native, Fluent, Minimal, Retro, Terminal or Custom. Review both themes and choose how to publish updates.
-4. **Download ZIP**. Copy `whereismyexe/` and any files inside the hidden `.github/` folder into the project root. Keep paths and review name collisions. Paste **the contents** of `buttons.md` into the root `README.md` once. Preserve both comment lines and keep them outside code fences. `INSTALL.md` and `buttons.md` can stay on your machine.
-5. Commit to your default branch before the next release. Open **Actions → WhereIsMyEXE → Run workflow** on that branch. Keep preview checked to inspect the proposed changes. Uncheck it to apply them.
+## Update modes
 
 | Update mode | Required permissions | What happens after a release |
 | --- | --- | --- |
@@ -59,7 +74,7 @@ The workflow listens for published and released events, skips prereleases and ch
 - The builder runs in your browser. The built-in examples use saved LocalSend and PowerToys metadata. Live import calls the public GitHub API and can hit [rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). No analytics, hosted badge service or executable downloads are needed. Your custom PNG becomes public inside the SVG.
 - **Upgrade** by reviewing a fresh kit and the pinned Action SHA. Replace the existing block and managed files, including the step in any separate release workflow. Never add duplicate markers.
 - **Pause** by disabling the workflow and removing any extra publishing step. Existing buttons keep working while their assets are available. For full removal, delete the marked block, generated SVGs, `.github/whereismyexe.json`, `.github/whereismyexe-icon.png` if present and `.github/workflows/whereismyexe.yml`. Keep unrelated files. Review any open PR. For a bad update, pause and revert just its commit.
-- [Build, tests and troubleshooting](docs/development.md)
+- [Build, tests and troubleshooting](docs/development.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 
