@@ -1,11 +1,13 @@
 import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { execSync } from 'node:child_process'
-const read = (p) => readFileSync(p, 'utf8')
+const read = (p) => readFileSync(p, 'utf8').replaceAll('\r\n', '\n')
+// Both the Action and the standalone page can be distributed as a single file.
+const banner = { js: '/*!\n' + read('LICENSE').trimEnd() + '\n*/' }
 mkdirSync('.build', { recursive: true })
 mkdirSync('dist', { recursive: true })
 const shared = { bundle: true, target: 'node24', platform: 'node', format: 'cjs', charset: 'utf8' }
-await build({ ...shared, entryPoints: ['src/action/index.ts'], outfile: 'dist/index.cjs' })
+await build({ ...shared, banner, entryPoints: ['src/action/index.ts'], outfile: 'dist/index.cjs' })
 let sha = process.env.ACTION_SHA
 if (!sha && existsSync('action.lock')) sha = read('action.lock').trim()
 if (!sha)
@@ -16,6 +18,7 @@ if (sha && !/^[a-f0-9]{40}$/.test(sha)) throw Error('Invalid ACTION_SHA')
 if (!sha) console.log('Development site: automatic exports disabled without a published SHA.')
 const webopts = {
   bundle: true,
+  banner,
   target: 'es2022',
   charset: 'utf8',
   define: { __ACTION_REF__: JSON.stringify(sha || '') },

@@ -1098,6 +1098,8 @@ $('help').onclick = () =>
       '<p>1. Вставь ссылку на публичный проект GitHub. Конструктор читает только метаданные релизов. Если подходят несколько файлов, выбери нужные и проверь шаблон.</p><p>2. Выбери стиль. Для Custom поддерживается свой PNG до 256 КиБ и 1024 × 1024.</p><p>3. Скачай архив и следуй INSTALL.md. Кнопки ведут прямо на GitHub. Отметка о размере не гарантирует безопасность файла.</p>',
       '<p>1. Enter a public GitHub repository. Only release metadata is read. Review ambiguous files and patterns before use.</p><p>2. Choose a style. Custom accepts a PNG up to 256 KiB and 1024 × 1024.</p><p>3. Download the kit and follow INSTALL.md. Buttons point directly to GitHub. File size does not establish safety.</p>',
     ) +
-      '<p><a href="https://github.com/cuk3/WhereIsMyEXE#installation" target="_blank" rel="noopener">GitHub · WhereIsMyEXE ↗</a></p>',
+      '<p><a href="https://github.com/cuk3/WhereIsMyEXE#installation" target="_blank" rel="noopener">GitHub · WhereIsMyEXE ↗</a></p>' +
+      '<p>© 2026 <a href="https://github.com/cuk3" target="_blank" rel="noopener">cuk3</a> · ' +
+      '<a href="https://github.com/cuk3/WhereIsMyEXE/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a></p>',
   )
 render()

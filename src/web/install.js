@@ -58,5 +58,19 @@ export function instructions(name, tag, mode, links, lang) {
     '',
     ...links.map((f) => '- ' + f.url),
     '',
+    ru ? '## Добровольная подпись' : '## Optional credit',
+    '',
+    ru
+      ? 'Если хочешь указать автора, добавь строку после закрывающего комментария WhereIsMyEXE. Так она сохранится при обновлении.'
+      : 'To credit the author, add this line after the closing WhereIsMyEXE comment so updates preserve it.',
+    '',
+    '```markdown',
+    ru
+      ? 'Кнопки созданы в [WhereIsMyEXE](https://github.com/cuk3/WhereIsMyEXE) от [cuk3](https://github.com/cuk3).'
+      : 'Made with [WhereIsMyEXE](https://github.com/cuk3/WhereIsMyEXE) by [cuk3](https://github.com/cuk3).',
+    '```',
+    '',
+    'WhereIsMyEXE © 2026 cuk3 · [MIT](https://github.com/cuk3/WhereIsMyEXE/blob/main/LICENSE)',
+    '',
   ].join('\n')
 }

@@ -6,6 +6,21 @@ import lib from '../.build/library.cjs'
 import { demo, setup, settings, release, repo, original, marker } from './shared.mjs'
 const { repository, analyze, config, resolve, Github } = lib
 const apiFor = (fetcher) => new Github({ fetcher, sleep: async () => {} })
+test('Single-file distributions include MIT and optional README credit survives a sync', () => {
+  const license = fs.readFileSync('LICENSE', 'utf8').trimEnd()
+  assert.match(license, /^MIT License\n\nCopyright \(c\) 2026 cuk3\n/)
+  for (const path of ['dist/index.cjs', '.build/index.html']) {
+    assert(fs.readFileSync(path, 'utf8').includes(license))
+  }
+  const md = lib.block(lib.view(settings()), setup, demo.tag_name, demo.html_url).markdown
+  assert(!md.includes('github.com/cuk3'))
+  for (const lang of ['en', 'ru']) {
+    const guide = lib.instructions(repo, demo.tag_name, 'commit', setup, lang)
+    const credit = guide.split('```markdown\n')[1].split('\n')[0]
+    assert(credit.includes('[cuk3](https://github.com/cuk3)'))
+    assert.equal(lib.replaceBlock(marker + '\n\n' + credit, md), md + '\n' + credit)
+  }
+})
 test('T01 canonical repo and explicit tag', async () => {
   for (const s of [
     repo,

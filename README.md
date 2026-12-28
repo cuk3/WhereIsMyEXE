@@ -46,4 +46,14 @@ The workflow listens for published and released events, skips prereleases and ch
 - **Pause** by disabling the workflow and removing any extra publishing step. Existing buttons keep working while their assets are available. For full removal, delete the marked block, generated SVGs, `.github/whereismyexe.json`, `.github/whereismyexe-icon.png` if present and `.github/workflows/whereismyexe.yml`. Keep unrelated files. Review any open PR. For a bad update, pause and revert just its commit.
 - [Build, tests and troubleshooting](docs/development.md)
 
-Copyright © 2026 cuk3. All rights reserved. No open-source license has been granted. Third-party names and marks belong to their owners. This project is independent of GitHub and Microsoft.
+## License
+
+Copyright © 2026 [cuk3](https://github.com/cuk3). WhereIsMyEXE is available under the [MIT License](LICENSE), including the original v1.0.0 release. You can use, modify and distribute the software for free or commercially. Keep the copyright and license notices in copies or substantial portions of the software.
+
+Credit next to your download buttons is optional. To add it, paste this line **after** the closing WhereIsMyEXE comment so automatic updates preserve it.
+
+```markdown
+Made with [WhereIsMyEXE](https://github.com/cuk3/WhereIsMyEXE) by [cuk3](https://github.com/cuk3).
+```
+
+Third-party names and marks belong to their owners. This project is independent of GitHub and Microsoft.

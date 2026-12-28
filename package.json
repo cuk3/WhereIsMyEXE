@@ -1,8 +1,9 @@
 {
   "name": "whereismyexe",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
-  "license": "UNLICENSED",
+  "author": "cuk3 (https://github.com/cuk3)",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24"
