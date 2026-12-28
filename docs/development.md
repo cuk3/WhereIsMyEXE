@@ -1,5 +1,7 @@
 # Development and troubleshooting
 
+**English** · [Русский](development.ru.md)
+
 Use Node.js 24 (tested with 24.13.0) and the committed npm lockfile. There are no runtime npm dependencies.
 
 ```sh
@@ -7,10 +9,11 @@ npm ci
 npm test
 npm run build
 npm run e2e
+node scripts/samples.mjs
 npm run dev
 ```
 
-The browser tests use Python 3, Playwright and Edge or Chromium. Install with `python -m pip install playwright` and, if needed, `python -m playwright install chromium`. Open [localhost](http://127.0.0.1:4173/) for development. The self-contained HTML is in `.build/index.html`. The checked-in Action runs `dist/index.cjs`. Review any diff in that bundle after rebuilding.
+The browser tests use Python 3, Playwright and Edge or Chromium. Install with `python -m pip install playwright` and, if needed, `python -m playwright install chromium`. After the browser tests, `node scripts/samples.mjs` generates the English and Russian README examples. Open [localhost](http://127.0.0.1:4173/) for development. The self-contained HTML is in `.build/index.html`. The checked-in Action runs `dist/index.cjs`. Review any diff in that bundle after rebuilding.
 
 Production builds set `ACTION_SHA` to the full tested Git commit. Without this variable the build reads `action.lock` or the latest commit touching the Action bundle in a Git checkout. Without any pin the site allows static exports only. The local tests cover saved GitHub metadata, permissions, a simulated Git Data API backed by real Git objects, browser export and byte parity. They do not publish anything.
 

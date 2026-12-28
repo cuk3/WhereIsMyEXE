@@ -1,6 +1,10 @@
-# WhereIsMyEXE
+# WhereIsMyEXE · Краткая инструкция
 
-[Открыть конструктор](https://cuk3.github.io/WhereIsMyEXE/) · [Посмотреть на GitHub](https://github.com/cuk3/WhereIsMyEXE-demo) · [English](../README.md)
+[Полная версия на русском](../README.ru.md) · [Открыть конструктор](https://cuk3.github.io/WhereIsMyEXE/) · [Пример на GitHub](https://github.com/cuk3/WhereIsMyEXE-demo#readme) · [English](../README.md)
+
+Конструктор работает в браузере на Windows, macOS и Linux. Отдельные кнопки пока доступны для Windows x64 и ARM64. Ссылка «Все файлы» ведёт на страницу релиза со сборками для остальных систем.
+
+Чтобы переключить интерфейс на русский, нажми **RU** вверху страницы. Для надписи «Скачать» выбери **Язык кнопок → RU**.
 
 ## Как подключить
 

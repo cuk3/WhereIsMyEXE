@@ -1,8 +1,10 @@
 # WhereIsMyEXE
 
+**English** · [Русский](README.ru.md)
+
 **Put Windows download buttons in your GitHub README and keep them up to date.** Visitors pick x64 or ARM64 and download the file directly from GitHub Releases.
 
-[Open the builder](https://cuk3.github.io/WhereIsMyEXE/) · [Live demo](https://github.com/cuk3/WhereIsMyEXE-demo#readme) · [На русском](docs/ru.md) · [Release](https://github.com/cuk3/WhereIsMyEXE/releases/latest)
+[Open the builder](https://cuk3.github.io/WhereIsMyEXE/) · [Live demo](https://github.com/cuk3/WhereIsMyEXE-demo#readme) · [Release](https://github.com/cuk3/WhereIsMyEXE/releases/latest)
 
 ![Examples of six download button styles](examples/styles.svg)
 
@@ -40,6 +42,7 @@ The workflow listens for published and released events, skips prereleases and ch
 
 ## Scope and maintenance
 
+- The builder runs in a modern browser on Windows, macOS or Linux. The buttons currently target Windows downloads only. **All downloads** links to the full release, including other platforms.
 - Public github.com projects, a root UTF-8 `README.md`, one Windows product, EXE, MSI or Windows ZIP and up to two architectures. A filename or size cannot establish a download’s safety.
 - The builder runs in your browser. The demo uses frozen PowerToys metadata. Live import calls the public GitHub API and can hit [rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). No analytics, hosted badge service or executable downloads are needed. Your custom PNG becomes public inside the SVG.
 - **Upgrade** by reviewing a fresh kit and the pinned Action SHA. Replace the existing block and managed files, including the step in any separate release workflow. Never add duplicate markers.
