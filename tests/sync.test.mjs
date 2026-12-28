@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import lib from '../.build/library.cjs'
 import { repo, settings, original, release } from './shared.mjs'
-function makeRepo(t, mode = 'commit') {
+function makeRepo(t, mode = 'commit', cfg = settings(mode)) {
   const dir = mkdtempSync(join(tmpdir(), 'whereismyexe-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim()
@@ -15,7 +15,7 @@ function makeRepo(t, mode = 'commit') {
   git('config', 'user.email', 'test@example.invalid')
   git('config', 'core.autocrlf', 'false')
   mkdirSync(join(dir, '.github'))
-  writeFileSync(join(dir, lib.CFG), JSON.stringify(settings(mode)))
+  writeFileSync(join(dir, lib.CFG), JSON.stringify(cfg))
   writeFileSync(join(dir, lib.README), original)
   writeFileSync(join(dir, 'other.txt'), 'user data')
   git('add', '.')
@@ -50,8 +50,8 @@ test('T09 / T10 / T13 preview, apply and repeat in a temporary Git repository', 
   assert.equal(readFileSync(join(dir, 'other.txt'), 'utf8'), 'user data')
 })
 // Git Data API contract with real local Git objects, isolated refs and an in-memory PR queue.
-function harness(t, mode = 'commit') {
-  const { dir, git } = makeRepo(t, mode)
+function harness(t, mode = 'commit', cfg) {
+  const { dir, git } = makeRepo(t, mode, cfg)
   const root = '/repos/' + repo,
     bot = 'github-actions[bot]',
     branch = 'whereismyexe/update'
@@ -99,7 +99,7 @@ function harness(t, mode = 'commit') {
         if (p === '/git/trees') {
           git('read-tree', body.base_tree)
           for (const row of body.tree) {
-            assert.match(row.path, /^(README\.md|whereismyexe\/windows-(x64|arm64)(-dark)?\.svg)$/)
+            assert(row.path === lib.README || lib.managedPath(row.path))
             const sha = execFileSync('git', ['hash-object', '-w', '--stdin'], {
               cwd: dir,
               input: row.content,
@@ -196,4 +196,42 @@ test('T15 one PR, no extra commit, protect human changes', async (t) => {
   state.r = release('0.104.3')
   await assert.rejects(run(), { code: 'BRANCH_DIVERGED' })
   assert.equal(head('whereismyexe/update'), manual)
+})
+
+test('Cross-platform sync updates chosen slots only, retries are idempotent and a missing target blocks the whole batch', async (t) => {
+  const build = (v) =>
+    release(
+      v,
+      [
+        'windows-x64.exe',
+        'macos-arm64.dmg',
+        'linux-x86_64.deb',
+        'linux-x86_64.rpm',
+        'android-arm64-v8a.apk',
+        'ios-arm64.ipa',
+      ].map((s) => 'App-' + v + '-' + s),
+    )
+  const buttons = lib
+    .analyze(repo, build('1.0'))
+    .map((x) => lib.ruleFor(x.file))
+    .filter((f) => !['exe', 'rpm'].includes(f.format))
+  const c = { ...settings(), schemaVersion: 2, primary: 'linux-x64-deb', buttons }
+  const { state, run, git, head } = harness(t, 'commit', c)
+  state.r = build('1.1')
+  assert.equal((await run()).paths.length, 9)
+  const before = state.writes.length
+  assert.equal((await run()).status, 'unchanged')
+  assert.equal(state.writes.length, before)
+  state.r = build('1.2')
+  await run()
+  const md = git('show', 'trunk:README.md')
+  for (const s of ['macos-arm64.dmg', 'linux-x86_64.deb', 'android-arm64-v8a.apk', 'ios-arm64.ipa'])
+    assert(md.includes('/v1.2/App-1.2-' + s))
+  assert(!/\.rpm|\.exe|App-1\.1/.test(md))
+  assert(md.endsWith('bottom'))
+  const sha = head('trunk')
+  state.r = build('1.3')
+  state.r.assets.pop()
+  await assert.rejects(run(), { code: 'MISSING_ASSET', message: /ios-arm64-ipa/ })
+  assert.equal(head('trunk'), sha)
 })

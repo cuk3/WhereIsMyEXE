@@ -117,13 +117,13 @@ test('T05 architecture, ambiguity, support files and saved repositories', () => 
   const rows = analyze(repo, release('1.0', names))
   assert.deepEqual(
     rows.map((r) => r.reason || r.file.arch),
-    ['x64', 'arm64', 'arch', 'aux', 'x64', 'conflict', 'x64', 'arm64', 'os', 'arch', 'arch'],
+    ['x64', 'arm64', 'x86', 'aux', 'x64', 'conflict', 'x64', 'arm64', 'x64', 'arch', 'x86'],
   )
   assert.equal(rows[7].file.kind, 'portable')
   for (const [name, count, has] of [
     ['ShareX', 1, 'zip'],
-    ['git', 4, 'arch'],
-    ['obs-studio', 3, 'aux'],
+    ['git', 4, 'zip'],
+    ['obs-studio', 5, 'aux'],
     ['notepad-plus-plus', 3, 'unknown'],
   ]) {
     const data = JSON.parse(fs.readFileSync('tests/fixtures/' + name + '.json'))

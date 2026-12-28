@@ -2,16 +2,28 @@
 
 **English** · [Русский](README.ru.md)
 
-**Put Windows download buttons in your GitHub README and keep them up to date.** Visitors pick x64 or ARM64 and download the file directly from GitHub Releases.
+**Give visitors a direct download for their platform in your GitHub README.** Paste a repository URL, choose the builds to show and pick a design. The GitHub Action keeps your selected links, file sizes and version up to date.
 
 [Open the builder](https://cuk3.github.io/WhereIsMyEXE/) · [Live demo](https://github.com/cuk3/WhereIsMyEXE-demo#readme) · [Release](https://github.com/cuk3/WhereIsMyEXE/releases/latest)
 
 ![Examples of six download button styles](examples/styles.svg)
 
+## Supported downloads
+
+| Platform | Architecture labels | Release files |
+| --- | --- | --- |
+| Windows | x64, ARM64, x86 | EXE, MSI, MSIX, ZIP |
+| macOS | Apple Silicon, Intel, Universal | DMG, PKG, ZIP, tar archives |
+| Linux | x64, ARM64, x86, ARMv7, RISC-V 64 | AppImage, DEB, RPM, Flatpak, Flatpakref, pkg.tar.zst, ZIP, tar archives |
+| Android | ARM64, ARMv7, x64, x86, Universal | APK, ZIP |
+| iOS | ARM64 | IPA, ZIP |
+
+The builder reads release metadata and uses filenames to identify platforms, formats and CPUs. It recognizes aliases such as `amd64`, `x86_64`, `aarch64` and `arm64-v8a`. Shared archives need a platform hint or your explicit choice. Supported tar suffixes include `.tar.gz`, `.tgz`, `.tar.xz`, `.tar.bz2` and `.tar.zst`. When a CPU is missing, the button shows the platform alone. You can fill in missing details under **Files and rules**. A download link to a package such as an IPA does not install it or check device compatibility.
+
 ## Installation
 
-1. Paste a public `owner/repo` or GitHub URL into the [builder](https://cuk3.github.io/WhereIsMyEXE/) and choose **Find release**. Try `cuk3/WhereIsMyEXE-demo` for two harmless ZIPs containing text.
-2. Check the files. If GitHub has several installers, select the distribution, architecture and scope you ship. The builder reads metadata only. Check ambiguous archives yourself.
+1. Paste a public `owner/repo` or GitHub URL into the [builder](https://cuk3.github.io/WhereIsMyEXE/) and choose **Find release**. Try `cuk3/WhereIsMyEXE-demo` for text-only ZIPs across five platforms.
+2. Under **Platforms**, click a platform to toggle the group or pick individual files. For example, show both Linux x64 DEB and AppImage while hiding RPM. If several files share the same platform, CPU and format, choose one in **Files and rules**. Review the filenames and patterns before exporting.
 3. Choose Native, Fluent, Minimal, Retro, Terminal or Custom. Review both themes and choose how to publish updates.
 4. **Download ZIP**. Copy `whereismyexe/` and any files inside the hidden `.github/` folder into the project root. Keep paths and review name collisions. Paste **the contents** of `buttons.md` into the root `README.md` once. Preserve both comment lines and keep them outside code fences. `INSTALL.md` and `buttons.md` can stay on your machine.
 5. Commit to your default branch before the next release. Open **Actions → WhereIsMyEXE → Run workflow** on that branch. Keep preview checked to inspect the proposed changes. Uncheck it to apply them.
@@ -36,15 +48,15 @@ When another workflow publishes with `GITHUB_TOKEN`, GitHub [limits downstream t
 
 The action reconciles GitHub’s current stable **Latest** release. It compares exact filenames with `{tag}`, `{version}` (leading v removed before a digit) and optional `{arch}` tokens. A rule like `Sample-{version}-windows-x64.zip` matches `Sample-1.2.1-windows-x64.zip` for `v1.2.1`. Fixed filenames work too. See the [schema](schema/config.schema.json) and [example](examples/whereismyexe.json).
 
-If a required file is still uploading, the action retries after 15, 45 and 120 seconds. Missing or ambiguous files stop the update for **both** buttons. The previous links remain in the README. A deleted asset can still break an old link. Finish the upload and rerun with preview off. Use the builder again for a renamed product or a new architecture.
+If a required file is still uploading, the action retries after 15, 45 and 120 seconds. Missing or ambiguous files stop the update for **all selected** buttons. The previous links remain in the README. A deleted asset can still break an old link. Finish the upload and rerun with preview off. A new build stays hidden until you select it in a fresh kit. Regenerate the kit after renaming assets.
 
 The workflow listens for published and released events, skips prereleases and checks daily at 05:37 UTC. Remove `schedule` to turn off the daily check. [Scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) can be delayed or disabled after inactivity. An explicit tag URL and manual links produce a static kit. Switch to Latest to enable updates.
 
 ## Scope and maintenance
 
-- The builder runs in a modern browser on Windows, macOS or Linux. The buttons currently target Windows downloads only. **All downloads** links to the full release, including other platforms.
-- Public github.com projects, a root UTF-8 `README.md`, one Windows product, EXE, MSI or Windows ZIP and up to two architectures. A filename or size cannot establish a download’s safety.
-- The builder runs in your browser. The demo uses frozen PowerToys metadata. Live import calls the public GitHub API and can hit [rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). No analytics, hosted badge service or executable downloads are needed. Your custom PNG becomes public inside the SVG.
+- Public github.com projects, a root UTF-8 `README.md` and up to 32 selected buttons. Each platform, CPU and format combination gets one file. **All downloads** links to the full release. Check the files yourself before sharing them.
+- Config version 2 stores each platform explicitly and uses stable IDs such as `linux-x64-deb`. Version 1 Windows configurations and SVG paths still work.
+- The builder runs in your browser. The built-in examples use saved LocalSend and PowerToys metadata. Live import calls the public GitHub API and can hit [rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). No analytics, hosted badge service or executable downloads are needed. Your custom PNG becomes public inside the SVG.
 - **Upgrade** by reviewing a fresh kit and the pinned Action SHA. Replace the existing block and managed files, including the step in any separate release workflow. Never add duplicate markers.
 - **Pause** by disabling the workflow and removing any extra publishing step. Existing buttons keep working while their assets are available. For full removal, delete the marked block, generated SVGs, `.github/whereismyexe.json`, `.github/whereismyexe-icon.png` if present and `.github/workflows/whereismyexe.yml`. Keep unrelated files. Review any open PR. For a bad update, pause and revert just its commit.
 - [Build, tests and troubleshooting](docs/development.md)
@@ -59,4 +71,4 @@ Credit next to your download buttons is optional. To add it, paste this line **a
 Made with [WhereIsMyEXE](https://github.com/cuk3/WhereIsMyEXE) by [cuk3](https://github.com/cuk3).
 ```
 
-Third-party names and marks belong to their owners. This project is independent of GitHub and Microsoft.
+Third-party names and marks belong to their owners. This project is independent of GitHub and the projects used as examples.

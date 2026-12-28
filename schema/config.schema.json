@@ -1,10 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "WhereIsMyEXE v1",
+  "title": "WhereIsMyEXE release buttons",
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "repository": {
       "type": "string",
@@ -39,11 +42,7 @@
       ]
     },
     "primary": {
-      "enum": [
-        "none",
-        "x64",
-        "arm64"
-      ]
+      "type": "string"
     },
     "showSize": {
       "type": "boolean"
@@ -56,79 +55,7 @@
     },
     "buttons": {
       "type": "array",
-      "minItems": 1,
-      "maxItems": 2,
-      "uniqueItems": true,
-      "items": {
-        "type": "object",
-        "properties": {
-          "arch": {
-            "enum": [
-              "x64",
-              "arm64"
-            ]
-          },
-          "format": {
-            "enum": [
-              "exe",
-              "msi",
-              "zip"
-            ]
-          },
-          "kind": {
-            "enum": [
-              "installer",
-              "portable",
-              "archive"
-            ]
-          },
-          "scope": {
-            "enum": [
-              "user",
-              "machine",
-              "file"
-            ]
-          },
-          "pattern": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 300,
-            "pattern": "^(?:[^{}/*?\\\\\\u0000-\\u001f]|\\{(?:arch|tag|version)\\})+\\.(?:[Ee][Xx][Ee]|[Mm][Ss][Ii]|[Zz][Ii][Pp])$"
-          }
-        },
-        "required": [
-          "arch",
-          "format",
-          "kind",
-          "scope",
-          "pattern"
-        ],
-        "additionalProperties": false
-      },
-      "allOf": [
-        {
-          "contains": {
-            "properties": {
-              "arch": {
-                "const": "x64"
-              }
-            }
-          },
-          "minContains": 0,
-          "maxContains": 1
-        },
-        {
-          "contains": {
-            "properties": {
-              "arch": {
-                "const": "arm64"
-              }
-            }
-          },
-          "minContains": 0,
-          "maxContains": 1
-        }
-      ]
+      "description": "One rule per platform, CPU and format. The Action also checks uniqueness and matches the primary ID against the selected rules."
     },
     "custom": {
       "type": "object",
@@ -258,5 +185,292 @@
         "custom"
       ]
     }
-  }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "primary": {
+          "enum": [
+            "none",
+            "x64",
+            "arm64"
+          ]
+        },
+        "buttons": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "arch": {
+                "enum": [
+                  "x64",
+                  "arm64"
+                ]
+              },
+              "format": {
+                "enum": [
+                  "exe",
+                  "msi",
+                  "zip"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "installer",
+                  "portable",
+                  "archive"
+                ]
+              },
+              "scope": {
+                "enum": [
+                  "user",
+                  "machine",
+                  "file"
+                ]
+              },
+              "pattern": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 300,
+                "pattern": "^(?:[^{}/*?\\\\\\u0000-\\u001f]|\\{(?:arch|tag|version)\\})+\\.(?:[Ee][Xx][Ee]|[Mm][Ss][Ii]|[Zz][Ii][Pp])$"
+              }
+            },
+            "required": [
+              "arch",
+              "format",
+              "kind",
+              "scope",
+              "pattern"
+            ],
+            "additionalProperties": false
+          },
+          "allOf": [
+            {
+              "contains": {
+                "properties": {
+                  "arch": {
+                    "const": "x64"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "properties": {
+                  "arch": {
+                    "const": "arm64"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "schemaVersion": {
+          "const": 2
+        },
+        "buttons": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "arch": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "installer",
+                  "portable",
+                  "archive"
+                ]
+              },
+              "scope": {
+                "enum": [
+                  "user",
+                  "machine",
+                  "file"
+                ]
+              },
+              "pattern": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 300,
+                "pattern": "^(?:[^{}/*?\\\\\\u0000-\\u001f]|\\{(?:arch|tag|version)\\})+\\.[A-Za-z0-9.]+$"
+              },
+              "platform": {
+                "enum": [
+                  "windows",
+                  "macos",
+                  "linux",
+                  "android",
+                  "ios"
+                ]
+              }
+            },
+            "required": [
+              "platform",
+              "arch",
+              "format",
+              "kind",
+              "scope",
+              "pattern"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "properties": {
+                  "platform": {
+                    "const": "windows"
+                  },
+                  "arch": {
+                    "enum": [
+                      "x64",
+                      "arm64",
+                      "x86",
+                      "universal",
+                      "generic"
+                    ]
+                  },
+                  "format": {
+                    "enum": [
+                      "exe",
+                      "msi",
+                      "msix",
+                      "zip"
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "platform": {
+                    "const": "macos"
+                  },
+                  "arch": {
+                    "enum": [
+                      "arm64",
+                      "x64",
+                      "universal",
+                      "generic"
+                    ]
+                  },
+                  "format": {
+                    "enum": [
+                      "dmg",
+                      "pkg",
+                      "zip",
+                      "tar.gz",
+                      "tar.xz",
+                      "tar.bz2",
+                      "tar.zst",
+                      "tgz"
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "platform": {
+                    "const": "linux"
+                  },
+                  "arch": {
+                    "enum": [
+                      "x64",
+                      "arm64",
+                      "x86",
+                      "armv7",
+                      "riscv64",
+                      "universal",
+                      "generic"
+                    ]
+                  },
+                  "format": {
+                    "enum": [
+                      "appimage",
+                      "deb",
+                      "rpm",
+                      "flatpak",
+                      "flatpakref",
+                      "pkg.tar.zst",
+                      "zip",
+                      "tar.gz",
+                      "tar.xz",
+                      "tar.bz2",
+                      "tar.zst",
+                      "tgz"
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "platform": {
+                    "const": "android"
+                  },
+                  "arch": {
+                    "enum": [
+                      "arm64",
+                      "armv7",
+                      "x64",
+                      "x86",
+                      "universal",
+                      "generic"
+                    ]
+                  },
+                  "format": {
+                    "enum": [
+                      "apk",
+                      "zip"
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "platform": {
+                    "const": "ios"
+                  },
+                  "arch": {
+                    "enum": [
+                      "arm64",
+                      "universal",
+                      "generic"
+                    ]
+                  },
+                  "format": {
+                    "enum": [
+                      "ipa",
+                      "zip"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "primary": {
+          "pattern": "^(?:none|(?:windows|macos|linux|android|ios)-[a-z0-9]+-[a-z0-9-]+)$"
+        }
+      }
+    }
+  ]
 }

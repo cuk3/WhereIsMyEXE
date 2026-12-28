@@ -24,14 +24,14 @@ npm run preview -- --root ../my-project
 npm run preview -- --root ../my-project --apply
 ```
 
-The first command lists changed paths without writing. The second writes local files only. Review the diff before committing. For the PowerToys fixture add `--fixture src/web/demo.json`. Use an isolated copy for experiments. Local writes are individual file operations. The hosted Action instead constructs a Git tree and advances one ref without force.
+The first command lists changed paths without writing. The second writes local files only. Review the diff before committing. For the LocalSend configuration under `examples/` add `--fixture src/web/localsend.json`. The PowerToys fixture is in `src/web/demo.json`. Use an isolated copy for experiments. Local writes are individual file operations. The hosted Action instead constructs a Git tree and advances one ref without force.
 
 ## Failure codes
 
 | Code | Recovery |
 | --- | --- |
 | BAD_URL, REPO_UNAVAILABLE | Check the public GitHub URL and visibility. |
-| NO_RELEASE, NO_SUPPORTED_ASSET | Publish a stable release and upload Windows assets. |
+| NO_RELEASE, NO_SUPPORTED_ASSET | Publish a stable release and upload supported release files. |
 | NETWORK, RATE_LIMIT | Retry after connectivity returns or the API limit resets. |
 | BAD_CONFIG, BAD_MARKERS | Check the schema, mode, owner, UTF-8 files, paths and single marker pair. |
 | MISSING_ASSET, AMBIGUOUS | Verify the exact filenames and scope. Inspect pending PRs before merging. |

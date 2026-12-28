@@ -26,6 +26,134 @@ SOFTWARE.
 // src/action/index.ts
 var import_node_fs = require("node:fs");
 
+// src/action/sync.ts
+var import_node_crypto = require("node:crypto");
+
+// src/core/targets.ts
+var platforms = {
+  windows: "Windows",
+  macos: "macOS",
+  linux: "Linux",
+  android: "Android",
+  ios: "iOS"
+};
+var archives = ["zip", "tar.gz", "tar.xz", "tar.bz2", "tar.zst", "tgz"];
+var formats = {
+  windows: ["exe", "msi", "msix", "zip"],
+  macos: ["dmg", "pkg", ...archives],
+  linux: ["appimage", "deb", "rpm", "flatpak", "flatpakref", "pkg.tar.zst", ...archives],
+  android: ["apk", "zip"],
+  ios: ["ipa", "zip"]
+};
+var architectures = {
+  windows: ["x64", "arm64", "x86", "universal", "generic"],
+  macos: ["arm64", "x64", "universal", "generic"],
+  linux: ["x64", "arm64", "x86", "armv7", "riscv64", "universal", "generic"],
+  android: ["arm64", "armv7", "x64", "x86", "universal", "generic"],
+  ios: ["arm64", "universal", "generic"]
+};
+var systems = Object.keys(platforms);
+function supports(p, a, f) {
+  return Object.hasOwn(platforms, p) && architectures[p].includes(a) && formats[p].includes(f);
+}
+var slot = (t) => t.platform ? [t.platform, t.arch, t.format.replaceAll(".", "-")].join("-") : t.arch;
+var formatName = (f) => ({
+  appimage: "AppImage",
+  flatpak: "Flatpak",
+  flatpakref: "Flatpakref"
+})[f.format] || (f.format.includes(".") ? f.format : f.format.toUpperCase());
+function archName(f) {
+  if (f.platform === "macos" && f.arch === "x64") return "Intel";
+  if (f.platform === "macos" && f.arch === "arm64") return "Apple Silicon";
+  return {
+    x64: "x64",
+    x86: "x86",
+    arm64: "ARM64",
+    armv7: "ARMv7",
+    riscv64: "RISC-V 64",
+    universal: "Universal",
+    generic: ""
+  }[f.arch];
+}
+var platformName = (f) => platforms[f.platform || "windows"];
+var targetName = (f) => [platformName(f), archName(f)].filter(Boolean).join(" ");
+var iconName = (p) => p === "windows" ? "win" : p;
+var slots = /* @__PURE__ */ new Set(["windows-x64", "windows-arm64"]);
+for (const platform of systems)
+  for (const arch of architectures[platform])
+    for (const format of formats[platform]) slots.add(slot({ platform, arch, format }));
+function managedPath(path) {
+  const name = /^whereismyexe\/([a-z0-9-]+)\.svg$/.exec(path)?.[1];
+  return !!name && slots.has(name.replace(/-dark$/, ""));
+}
+var aliases = {
+  x64: ["x64", "amd64", "x86_64", "x86-64", "x8664", "win64", "64-bit", "intel", "intel64"],
+  arm64: [
+    "arm64",
+    "aarch64",
+    "arm64e",
+    "arm-64",
+    "arm_64",
+    "arm64-v8a",
+    "arm64v8",
+    "arm64v8a",
+    "apple-silicon",
+    "applesilicon"
+  ],
+  x86: ["x86", "ia32", "i386", "i486", "i586", "i686", "win32", "32-bit"],
+  armv7: ["armv7", "armv7l", "armv7a", "armeabi-v7a", "armhf", "arm32v7"],
+  riscv64: ["riscv64", "riscv-64"],
+  universal: ["universal", "universal2", "noarch", "any", "all"],
+  generic: [""]
+};
+var suffixes = [...new Set(Object.values(formats).flat())].sort((a, b) => b.length - a.length);
+function inspectName(n) {
+  const format = suffixes.find((fmt) => n.endsWith("." + fmt));
+  if (!format) return { reason: "format" };
+  const stem = n.slice(0, -format.length - 1);
+  const parts = stem.replace(/x86[-_]64/g, "x64").replace(
+    /(?:^|[^a-z0-9])(linux|windows|win)[-_]?(32|64)(?=$|[^a-z0-9])/g,
+    (_, os2, bits) => os2 === "win" && bits === "32" ? "-win32" : "-" + os2 + "-x" + (bits === "32" ? "86" : "64")
+  ).replace(/arm[-_]64/g, "arm64").replace(/apple[-_.]silicon/g, "applesilicon").replace(/armeabi[-_]v7a/g, "android-armv7").replace(/riscv-64/g, "riscv64").replace(/(32|64)[-_]bit/g, "$1bit").replace(
+    /(?:^|[^a-z0-9])(windows|win|macos|linux|android|darwin|osx)(x64|x86|amd64|arm64|aarch64|armv7)(?=$|[^a-z0-9])/g,
+    "-$1-$2"
+  ).split(/[^a-z0-9]+/);
+  const has = (re) => parts.some((t) => re.test(t));
+  if (has(
+    /^(source|src|sources|debug|symbols?|pdbs?|policy|grouppolicy\w*|checksum\w*|sha\d+|signature|update|updater|delta|sdk|uninstall\w*|unins\d+|patch|headers|sbom|tools|drivers?|resources|locales?|langpacks?|updates?|dsyms?)$/
+  ))
+    return { reason: "aux" };
+  if (has(/^(freebsd|openbsd|netbsd|dragonfly|solaris|illumos|watchos|tvos|aix|haiku|wasm\w*)$/))
+    return { reason: "os" };
+  const os = /* @__PURE__ */ new Set();
+  if (has(/^(win|win32|win64|windows|winnt|mingw32|mingw64|msvc)$/)) os.add("windows");
+  if (has(/^(darwin|osx|macosx?|mac|applesilicon)$/)) os.add("macos");
+  if (has(/^(android|armeabi|v8a|arm64v8a?|arm32v7)$/)) os.add("android");
+  if (has(/^(ios|iphoneos|ipados)$/)) os.add("ios");
+  if (has(/^(linux|ubuntu\d*|debian\d*|musl|alpine|fedora|centos|suse|appimage)$/) && !(os.has("android") && has(/^linux$/)))
+    os.add("linux");
+  const candidates = systems.filter((p) => formats[p].includes(format));
+  if (candidates.length === 1) os.add(candidates[0]);
+  if (os.size > 1) return { reason: "conflict" };
+  const platform = [...os][0];
+  if (platform && !candidates.includes(platform)) return { reason: "os" };
+  if (has(/^(arm32|armv[4568]\w*|armel|ppc\w*|s390\w*|mips\w*|loong\w*|sparc\w*|riscv32|ia64|arm)$/))
+    return { reason: "arch" };
+  const cpus = [];
+  if (has(/^(x64|x8664|amd64|win64|64bit|intel64|intel)$/)) cpus.push("x64");
+  if (has(/^(arm64|arm64e|aarch64|arm64v8a?|applesilicon)$/)) cpus.push("arm64");
+  if (has(/^(x86|ia32|i[3-6]86|32bit)$/)) cpus.push("x86");
+  if (has(/^(armv7[al]?|armhf|arm32v7)$/)) cpus.push("armv7");
+  if (has(/^riscv64$/)) cpus.push("riscv64");
+  if (has(/^(universal2?|noarch)$/) || /[-_.](all|any)$/.test(stem)) cpus.push("universal");
+  if (!cpus.length && has(/^win32$/)) cpus.push("x86");
+  if (cpus.length > 1) return { reason: "conflict" };
+  const arch = cpus[0] || "generic";
+  if (!candidates.some((p) => (!platform || p === platform) && supports(p, arch, format)))
+    return { reason: "arch" };
+  return { platform, arch, format, archive: archives.includes(format) };
+}
+
 // src/core/release.ts
 var Failure = class extends Error {
   code;
@@ -90,12 +218,8 @@ function infer(name, tag) {
   }
   return name;
 }
-var alias = {
-  x64: ["x64", "amd64", "x86_64", "x86-64", "win64", "64-bit"],
-  arm64: ["arm64", "aarch64"]
-};
 function matches(rule, tag, name) {
-  return alias[rule.arch].some((arch) => {
+  return aliases[rule.arch].some((arch) => {
     const rendered = rule.pattern.replace(
       /\{(tag|version|arch)\}/g,
       (_, key) => key === "tag" ? tag : key === "arch" ? arch : version(tag)
@@ -112,45 +236,30 @@ function analyze(repo, r) {
     if (!Number.isSafeInteger(a.id) || a.id <= 0 || a.state !== "uploaded" || !Number.isSafeInteger(a.size) || a.size <= 0)
       return skip("upload");
     if (!belongs(repo, r.tag_name, a)) return skip("url");
-    if (!/\.(exe|msi|zip)$/.test(n)) return skip("format");
-    const parts = n.replace(/x86[_-]64/g, "x64").split(/[^a-z0-9]+/);
-    if (parts.some(
-      (t) => /^(source|src|sources|debug|symbols?|pdbs?|policy|grouppolicy\w*|checksum\w*|sha\d+|signature|update|updater|delta|checksums|sdk|uninstall\w*|unins\d+|patch|headers|sbom|tools|drivers?|resources|locales?|langpacks?|updates?)$/.test(
-        t
-      )
-    ))
-      return skip("aux");
-    if (parts.some(
-      (t) => /^(osx|darwin|linux\w*|mac|macos\w*|android|ios|ubuntu|freebsd|debian|musl|gnu)$/.test(t)
-    ))
-      return skip("os");
-    if (/(?:^|[^a-z0-9])32[-_]bit(?:$|[^a-z0-9])/.test(n) || parts.some((t) => /^(ia32|i[3-6]86|x86|win32|arm32|armv[5-8]\w*|arm|riscv\w*|ppc\w*)$/.test(t)))
-      return skip("arch");
-    const x = /(?:^|[^a-z0-9])(?:win(?:dows)?[-_.]?)?(?:x64|x86[_-]64|amd64|win64|64-bit)(?:$|[^a-z0-9])/.test(n);
-    const arm = /(?:^|[^a-z0-9])(?:win(?:dows)?[-_.]?)?(?:arm64|aarch64)(?:$|[^a-z0-9])/.test(n);
-    if (x && arm) return skip("conflict");
-    const fmt = n.split(".").pop();
-    const win = fmt !== "zip" || parts.some((t) => /^(win|win64|windows|winx64|winarm64|windowsx64|windowsarm64)$/.test(t));
-    const user = /usersetup|per[-_.]?user|(?:^|[-_.])user(?:[-_.]|$)/.test(n);
-    const machine = /machinesetup|machine[-_.]?wide|all[-_.]?users?|systemsetup|(?:^|[-_.])(system|machine)(?:[-_.]|$)/.test(
+    const detected = inspectName(n);
+    if (!detected.format) return skip(detected.reason);
+    const { platform, arch, format, archive } = detected;
+    const user = (!platform || platform === "windows") && /usersetup|per[-_.]?user|(?:^|[-_.])user(?:[-_.]|$)/.test(n);
+    const machine = (!platform || platform === "windows") && /machinesetup|machine[-_.]?wide|all[-_.]?users?|systemsetup|(?:^|[-_.])(system|machine)(?:[-_.]|$)/.test(
       n
     );
     if (user && machine) return skip("conflict");
     const scope2 = user ? "user" : machine || /^powerToysSetup-/i.test(name) ? "machine" : "file";
     const portable = /portable|\.7z\.exe$/.test(n);
     const file = {
-      arch: arm ? "arm64" : "x64",
-      format: fmt,
+      platform,
+      arch,
+      format,
       scope: scope2,
-      kind: portable ? "portable" : fmt === "zip" ? "archive" : "installer",
+      kind: portable ? "portable" : archive ? "archive" : "installer",
       pattern: infer(name, r.tag_name),
       name,
       url: a.browser_download_url,
       id: a.id,
       size: a.size
     };
-    if (!x && !arm) return { ...skip("unknown"), manual: true, file };
-    if (!win) return { ...skip("zip"), manual: true, file };
+    if (!platform) return { ...skip("zip"), manual: true, file };
+    if (arch === "generic") return { ...skip("unknown"), manual: true, file };
     return { name, file };
   });
 }
@@ -162,13 +271,15 @@ function resolve(repo, buttons, r) {
     if (hits.length !== 1)
       fail(
         hits.length ? "AMBIGUOUS" : "MISSING_ASSET",
-        b.arch + " · " + b.pattern + " · matches: " + hits.length
+        slot(b) + " · " + b.pattern + " · matches: " + hits.length
       );
-    const { file: f, reason } = hits[0];
-    if (!f || used.has(f.id) || reason !== "unknown" && f.arch !== b.arch || b.format !== f.format || b.scope !== f.scope || b.kind !== f.kind)
-      fail("AMBIGUOUS", "Review rule for " + b.arch);
+    const { file: f } = hits[0];
+    if (!f || used.has(f.id) || f.platform && f.platform !== (b.platform || "windows") || f.arch !== "generic" && f.arch !== b.arch || b.format !== f.format || b.scope !== f.scope || b.kind !== f.kind)
+      fail("AMBIGUOUS", "Review rule for " + slot(b));
     used.add(f.id);
-    return { ...f, ...b };
+    const picked = { ...f, ...b };
+    if (!b.platform) delete picked.platform;
+    return picked;
   });
 }
 
@@ -209,21 +320,26 @@ function config(c, repo, mode) {
     ["custom"]
   );
   valid(
-    c.schemaVersion === 1 && c.readme === README && c.release === "latest-stable",
+    [1, 2].includes(c.schemaVersion) && c.readme === README && c.release === "latest-stable",
     "schemaVersion/readme/release"
   );
   valid(c.repository === repo && repository(repo).repo === repo, "repository");
   valid(["pr", "commit"].includes(c.mode) && (!mode || mode === c.mode), "mode");
   valid(styles.includes(c.style) && ["en", "ru"].includes(c.language), "style/language");
   for (const k of ["showSize", "showIcon", "showVersion"]) valid(typeof c[k] === "boolean", k);
-  valid(Array.isArray(c.buttons) && int(c.buttons.length, 1, 2), "buttons");
+  const multi = c.schemaVersion === 2;
+  valid(Array.isArray(c.buttons) && int(c.buttons.length, 1, multi ? 32 : 2), "buttons");
   const seen = /* @__PURE__ */ new Set();
   for (const b of c.buttons) {
-    keys(b, ["arch", "format", "kind", "scope", "pattern"]);
-    valid(["x64", "arm64"].includes(b.arch) && !seen.has(b.arch), "arch");
-    seen.add(b.arch);
+    keys(b, ["arch", "format", "kind", "scope", "pattern", ...multi ? ["platform"] : []]);
     valid(
-      ["exe", "zip", "msi"].includes(b.format) && ["installer", "portable", "archive"].includes(b.kind) && ["file", "user", "machine"].includes(b.scope),
+      multi ? typeof b.platform === "string" && supports(b.platform, b.arch, b.format) : ["x64", "arm64"].includes(b.arch) && ["exe", "zip", "msi"].includes(b.format),
+      "platform/arch/format"
+    );
+    valid(!seen.has(slot(b)), "duplicate button");
+    seen.add(slot(b));
+    valid(
+      ["installer", "portable", "archive"].includes(b.kind) && ["file", "user", "machine"].includes(b.scope),
       "file attributes"
     );
     valid(
@@ -231,7 +347,11 @@ function config(c, repo, mode) {
       "pattern"
     );
   }
-  valid(new Set(c.buttons.map((b) => [b.kind, b.format, b.scope].join("/"))).size === 1, "file family");
+  if (!multi)
+    valid(
+      new Set(c.buttons.map((b) => [b.kind, b.format, b.scope].join("/"))).size === 1,
+      "file family"
+    );
   valid(c.primary === "none" || seen.has(c.primary), "primary");
   valid(c.style === "custom" || !Object.hasOwn(c, "custom"), "custom");
   if (c.style === "custom") {
@@ -281,6 +401,10 @@ function checkPNG(bytes) {
 
 // src/core/icons.js
 var paths = {
+  macos: "M6 4h12q2 0 2 2v10H4V6q0-2 2-2ZM4 16l-2 3q0 1 1 1h18q1 0 1-1l-2-3M10 16v1h4v-1",
+  linux: "M6.5 18C4 15 7 12 7 9V7a5 5 0 0 1 10 0v2c0 3 3 6 .5 9M9 7h.15M15 7h.15M10 9l2 1 2-1M8 13q-2 6 4 6t4-6M7 17l-4 3 6 1 1-2M17 17l4 3-6 1-1-2",
+  android: "M3 17q0-10 9-10t9 10ZM8 8 5 3M16 8l3-5M8 13h.1M16 13h.1M6 20h12",
+  ios: "M8 2h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3V5q0-3 3-3ZM10 5h4M10 19h4",
   sliders: "M3 6h4m4 0h10M3 18h10m4 0h4M7 4h4v4H7zM13 16h4v4h-4z",
   compare: "M3 4h7v16H3zM14 4h7v16h-7z",
   upload: "M4 16v4h16v-4M12 16V4M6 10l6-6 6 6",
@@ -308,7 +432,6 @@ var paths = {
 };
 
 // src/core/themes.js
-var archName = (f) => f.arch === "arm64" ? "ARM64" : "x64";
 function size(f) {
   if (!f.size) return "";
   if (f.size < 1e3) return f.size + " B";
@@ -344,8 +467,8 @@ function tintToContrast(color, background, target = 4.5) {
 }
 function make(f, style, mode, state, count) {
   const s = state, dark = mode === "dark", ru = s.lang === "ru", arch = archName(f);
-  const title = "Windows " + arch, down = ru ? "Скачать" : "Download", bytes = size(f), showSize = s.size && !!f.size;
-  const txtSize = showSize ? " · " + bytes : "", fileType = f.name.toLowerCase().endsWith(".msi") ? "MSI" : f.name.toLowerCase().endsWith(".zip") ? "ZIP" : "EXE";
+  const title = targetName(f), down = ru ? "Скачать" : "Download", bytes = size(f), showSize = s.size && !!f.size;
+  const txtSize = showSize ? " · " + bytes : "", fileType = f.platform ? formatName(f) : f.name.toLowerCase().endsWith(".msi") ? "MSI" : f.name.toLowerCase().endsWith(".zip") ? "ZIP" : "EXE";
   const alt = down + " " + title + " (" + fileType + ")" + txtSize + (scope(f, s.lang) ? " — " + scope(f, s.lang) : "");
   const withIcon = s.icon, regular = dark ? "#f0f6fc" : "#1f2328", muted = dark ? "#a1abb7" : "#535d69", paper = dark ? "#0d1117" : "#ffffff";
   let w, h, p = [], defs = [];
@@ -355,12 +478,15 @@ function make(f, style, mode, state, count) {
   const line = (d, fill, stroke = "none", sw = 1, extra = "") => p.push(
     '<path d="' + d + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" ' + extra + "/>"
   );
-  function textAt(x, y, str, font, weight, color, anchor = "start", face = sans) {
+  function textAt(x, y, str, font, weight, color, anchor = "start", face = sans, limit = 0) {
+    const expected = str.length * font * (face === mono ? 0.61 : 0.56);
+    const fit = limit && expected > limit ? ' textLength="' + limit + '" lengthAdjust="spacingAndGlyphs"' : "";
     p.push(
-      '<text x="' + x + '" y="' + y + '" font-family="' + face + '" font-size="' + font + '" font-weight="' + weight + '" text-anchor="' + anchor + '" fill="' + color + '">' + xml(str) + "</text>"
+      '<text x="' + x + '" y="' + y + '" font-family="' + face + '" font-size="' + font + '" font-weight="' + weight + '" text-anchor="' + anchor + '" fill="' + color + '"' + fit + ">" + xml(str) + "</text>"
     );
   }
   function glyph(k, x, y, px, c) {
+    if (k === "win" && f.platform) k = iconName(f.platform);
     if (k === "none") return;
     if (k === "upload") {
       if (s.image)
@@ -385,27 +511,56 @@ function make(f, style, mode, state, count) {
     return "url(#" + id2 + ")";
   }
   if (style === "native") {
-    const primary = count === 1 ? s.prefer !== "none" : f.arch === s.prefer;
+    const primary = count === 1 ? s.prefer !== "none" : slot(f) === s.prefer;
     const bg = primary ? dark ? "#238636" : "#1f883d" : dark ? "#212830" : "#f6f8fa";
     const outline = primary ? dark ? "#34a24b" : "#1a7536" : dark ? "#3d444d" : "#d1d9e0";
     const fg = primary ? "#ffffff" : regular;
-    const start = withIcon ? 39 : 16;
-    const label = down + (withIcon ? " " : " Windows ") + arch;
-    const central = (ru ? 58 : 71) + 51 + (withIcon ? 0 : 64);
-    const counter = showSize ? Math.max(73, bytes.length * 7 + 17) : 0;
-    w = start + central + (showSize ? counter + 9 : 0) + 14;
-    h = 39;
-    box(0.5, 1.5, w - 1, h - 2, 7, dark ? "#010409" : "#e6e8eb");
-    box(0.5, 0.5, w - 1, h - 2, 7, bg, outline);
-    if (withIcon) glyph("win", 14, 11, 16, fg);
-    textAt(start + central / 2, 24, label, 14, 600, fg, "middle");
-    if (showSize) {
-      const x = w - 13 - counter;
-      box(x, 8.5, counter, 21, 10.5, primary ? dark ? "#1a6631" : "#176a30" : dark ? "#343c46" : "#e6e9ed");
-      textAt(x + counter / 2, 23.5, bytes, 12, 500, fg, "middle");
+    if (f.platform) {
+      w = 264;
+      h = 56;
+      box(0.5, 1.5, w - 1, h - 2, 8, dark ? "#010409" : "#e6e8eb");
+      box(0.5, 0.5, w - 1, h - 2, 8, bg, outline);
+      if (withIcon) glyph("win", 15, 16, 23, fg);
+      const x = withIcon ? 50 : 16;
+      textAt(x, 23, title, 15, 600, fg, "start", sans, w - x - 44);
+      textAt(
+        x,
+        41,
+        down + " " + fileType + txtSize,
+        12,
+        400,
+        primary ? "#ffffff" : muted,
+        "start",
+        sans,
+        w - x - 44
+      );
+      glyph("dl", w - 34, 18, 18, fg);
+    } else {
+      const start = withIcon ? 39 : 16;
+      const label = down + (withIcon ? " " : " Windows ") + arch;
+      const central = (ru ? 58 : 71) + 51 + (withIcon ? 0 : 64);
+      const counter = showSize ? Math.max(73, bytes.length * 7 + 17) : 0;
+      w = start + central + (showSize ? counter + 9 : 0) + 14;
+      h = 39;
+      box(0.5, 1.5, w - 1, h - 2, 7, dark ? "#010409" : "#e6e8eb");
+      box(0.5, 0.5, w - 1, h - 2, 7, bg, outline);
+      if (withIcon) glyph("win", 14, 11, 16, fg);
+      textAt(start + central / 2, 24, label, 14, 600, fg, "middle");
+      if (showSize) {
+        const x = w - 13 - counter;
+        box(
+          x,
+          8.5,
+          counter,
+          21,
+          10.5,
+          primary ? dark ? "#1a6631" : "#176a30" : dark ? "#343c46" : "#e6e9ed"
+        );
+        textAt(x + counter / 2, 23.5, bytes, 12, 500, fg, "middle");
+      }
     }
   } else if (style === "fluent") {
-    w = withIcon ? 267 : 225;
+    w = f.platform ? 280 : withIcon ? 267 : 225;
     h = 66;
     const blue = dark ? "#77ceff" : "#0067be";
     box(1, 2, w - 2, h - 2.5, 10, dark ? "#05090e" : "#d5e0ed");
@@ -419,7 +574,8 @@ function make(f, style, mode, state, count) {
       dark ? "#3a526a" : "#c3d8ef",
       1.2
     );
-    if (withIcon) {
+    if (withIcon && f.platform && f.platform !== "windows") glyph("win", 16, 17, 31, blue);
+    else if (withIcon) {
       const tile = [
         ["#4cd5ff", "#1488ed"],
         ["#54bdff", "#0274e5"],
@@ -430,17 +586,51 @@ function make(f, style, mode, state, count) {
         ([a, b], n) => box(16 + n % 2 * 16, 17 + Math.floor(n / 2) * 16, 14.4, 14.4, 1.2, grad("pane" + n, a, b, 1))
       );
     }
-    textAt(withIcon ? 60 : 17, 28, title, 16, 600, dark ? "#f0f6ff" : "#11253a");
-    textAt(withIcon ? 60 : 17, 47, down + " " + fileType + txtSize, 12, 400, dark ? "#c3d5e4" : "#3e5a75");
+    textAt(
+      withIcon ? 60 : 17,
+      28,
+      title,
+      16,
+      600,
+      dark ? "#f0f6ff" : "#11253a",
+      "start",
+      sans,
+      f.platform ? 166 : 0
+    );
+    textAt(
+      withIcon ? 60 : 17,
+      47,
+      down + " " + fileType + txtSize,
+      12,
+      400,
+      dark ? "#c3d5e4" : "#3e5a75",
+      "start",
+      sans,
+      f.platform ? 166 : 0
+    );
     box(w - 47, 16, 33, 33, 7, blue);
     glyph("dl", w - 40, 22.5, 19, dark ? "#061d31" : "white");
   } else if (style === "minimal") {
-    w = (withIcon ? 193 : 170) + (showSize ? 84 : 0);
+    w = f.platform ? 280 : (withIcon ? 193 : 170) + (showSize ? 84 : 0);
     h = 44;
     box(0.5, 0.5, w - 1, h - 1, 22, paper, dark ? "#56616e" : "#bac3cf");
     if (withIcon) glyph("win", 18, 14.5, 15, regular);
-    textAt(withIcon ? 43 : 20, 27, title, 14, 500, regular);
-    if (showSize) textAt(w - 47, 27, bytes, 13, 400, muted, "end");
+    if (f.platform) {
+      const x = withIcon ? 43 : 20;
+      textAt(
+        x,
+        27,
+        title,
+        13,
+        600,
+        regular,
+        "start",
+        sans,
+        Math.min(129, w - x - 52 - Math.min(108, (fileType.length + txtSize.length) * 6.5))
+      );
+      textAt(w - 42, 27, fileType + txtSize, 11.5, 400, muted, "end", sans, 108);
+    } else textAt(withIcon ? 43 : 20, 27, title, 14, 500, regular);
+    if (!f.platform && showSize) textAt(w - 47, 27, bytes, 13, 400, muted, "end");
     line(
       "M" + (w - 25) + " 14v15m-6-6 6 6 6-6",
       "none",
@@ -449,7 +639,7 @@ function make(f, style, mode, state, count) {
       'stroke-linecap="round" stroke-linejoin="round"'
     );
   } else if (style === "retro") {
-    w = withIcon ? 264 : 224;
+    w = f.platform ? 280 : withIcon ? 264 : 224;
     h = 60;
     const face = "Tahoma, Verdana, Arial, sans-serif";
     p.push('<g shape-rendering="crispEdges">');
@@ -461,7 +651,8 @@ function make(f, style, mode, state, count) {
     p.push(
       '<rect x="7" y="7" width="' + (w - 16) + '" height="' + (h - 16) + '" fill="none" stroke="#363636" stroke-dasharray="1 2"/>'
     );
-    if (withIcon) {
+    if (withIcon && f.platform && f.platform !== "windows") glyph("win", 17, 15, 29, "#000080");
+    else if (withIcon) {
       p.push('<g transform="translate(16 14) scale(2)">');
       line("M0 0h14v1h1v1h1v14H0Z", "#101018");
       line("M1 1h12v1h1v1h1v12H1Z", "#000080");
@@ -480,24 +671,40 @@ function make(f, style, mode, state, count) {
     line("M" + arrowX + " 21h7v9h5l-8.5 9-8.5-9h5Z", "#000080");
     p.push("</g>");
     textAt(withIcon ? 60 : 19, 27, title, 15, 700, "#050505", "start", face);
-    textAt(withIcon ? 60 : 19, 44, down + " " + fileType + txtSize, 12, 400, "#171717", "start", face);
+    textAt(
+      withIcon ? 60 : 19,
+      44,
+      down + " " + fileType + txtSize,
+      12,
+      400,
+      "#171717",
+      "start",
+      face,
+      f.platform ? 172 : 0
+    );
   } else if (style === "terminal") {
     w = withIcon ? 275 : 250;
     h = 59;
     const fg = dark ? "#70efa9" : "#62ed9c", stroke = dark ? "#35574c" : "#192e29";
     box(0.5, 0.5, w - 1, h - 1, 6, "#0d1b19", stroke);
     textAt(14, 24, ">", 16, 700, fg, "start", mono);
-    textAt(
-      32,
-      24,
-      (ru ? "скачать" : "download") + " win-" + arch.toLowerCase(),
-      14,
-      600,
-      "#ecfff7",
-      "start",
-      mono
-    );
-    box(34 + ((ru ? 7 : 8) + 5 + arch.length) * 8.45, 12, 7, 14, 0, fg);
+    if (f.platform) {
+      const command = (ru ? "скачать" : "download") + " " + [f.platform, f.arch === "generic" ? "" : f.arch].filter(Boolean).join("-");
+      textAt(32, 24, command, 13, 600, "#ecfff7", "start", mono, w - 91);
+      box(36 + Math.min(w - 91, command.length * 7.93), 12, 7, 14, 0, fg);
+    } else {
+      textAt(
+        32,
+        24,
+        (ru ? "скачать" : "download") + " win-" + arch.toLowerCase(),
+        14,
+        600,
+        "#ecfff7",
+        "start",
+        mono
+      );
+      box(34 + ((ru ? 7 : 8) + 5 + arch.length) * 8.45, 12, 7, 14, 0, fg);
+    }
     textAt(
       15,
       44,
@@ -522,21 +729,62 @@ function make(f, style, mode, state, count) {
     const border = outline ? 2 : 1;
     const ix = withIcon ? inset + px + 10 : inset;
     if (badge) {
-      const cut = Math.round(w * (withIcon ? 0.44 : 0.39)), base = dark ? "#323b49" : "#263143";
+      const cut = Math.round(w * (f.platform ? withIcon ? 0.39 : 0.3 : withIcon ? 0.44 : 0.39)), base = dark ? "#323b49" : "#263143";
       defs.push(
         '<clipPath id="frame"><rect x="0" y="0" width="' + w + '" height="' + h + '" rx="' + r + '"/></clipPath>'
       );
       box(0.5, 0.5, w - 1, h - 1, r, c, stroke);
       p.push('<path d="M0 0H' + cut + "V" + h + 'H0Z" fill="' + base + '" clip-path="url(#frame)"/>');
       if (withIcon) glyph(logo, inset, h / 2 - px / 2, px, "white");
-      textAt((cut + (withIcon ? inset + px + 4 : 0)) / 2, h / 2 + 4.5, down, 12.5, 600, "white", "middle");
-      textAt((w + cut) / 2, h / 2 + 4.5, arch + txtSize, 12.5, 600, on, "middle");
+      textAt(
+        (cut + (withIcon ? inset + px + 4 : 0)) / 2,
+        h / 2 + 4.5,
+        f.platform ? platformName(f) : down,
+        12.5,
+        600,
+        "white",
+        "middle"
+      );
+      textAt(
+        (w + cut) / 2,
+        h / 2 + 4.5,
+        (f.platform ? [
+          f.arch === "generic" ? "" : f.platform === "macos" && f.arch === "arm64" ? "ARM64" : arch,
+          fileType
+        ].filter(Boolean).join(" ") : arch) + txtSize,
+        12.5,
+        600,
+        on,
+        "middle",
+        sans,
+        f.platform ? w - cut - 12 : 0
+      );
     } else {
       box(border / 2, border / 2, w - border, h - border, r, fill, stroke, border);
       if (withIcon) glyph(logo, inset, h / 2 - px / 2, px, fg);
       const minSpace = w - ix - inset, arrow = minSpace >= 189;
-      textAt(ix, h / 2 - 4, title, Math.min(17, Math.round(h * 0.29)), 650, fg);
-      textAt(ix, h / 2 + 14, down + " " + fileType + txtSize, minSpace < 160 ? 11.5 : 12.5, 450, fg);
+      textAt(
+        ix,
+        h / 2 - 4,
+        title,
+        Math.min(17, Math.round(h * 0.29)),
+        650,
+        fg,
+        "start",
+        sans,
+        f.platform ? minSpace - (arrow ? 24 : 0) : 0
+      );
+      textAt(
+        ix,
+        h / 2 + 14,
+        down + " " + fileType + txtSize,
+        minSpace < 160 ? 11.5 : 12.5,
+        450,
+        fg,
+        "start",
+        sans,
+        f.platform ? minSpace - (arrow ? 24 : 0) : 0
+      );
       if (arrow && (!withIcon || logo !== "dl")) glyph("dl", w - inset - 19, h / 2 - 9.5, 19, fg);
     }
   }
@@ -562,13 +810,13 @@ function view(c, image = "") {
 function block(s, files, tag, rel) {
   const notes = [
     s.version ? xml(tag) : "",
-    scope(files[0], s.lang),
+    files.every((f) => f.scope === files[0].scope) ? scope(files[0], s.lang) : "",
     '<a href="' + xml(rel) + '">' + (s.lang === "ru" ? "Все файлы" : "All downloads") + "</a>"
   ].filter(Boolean).join(" · ");
   const rows = [], bundle = {};
   const previews = files.map((f) => {
     const light = make(f, s.style, "light", s, files.length), dark = make(f, s.style, "dark", s, files.length);
-    const base = "whereismyexe/windows-" + f.arch;
+    const base = "whereismyexe/" + (f.platform ? slot(f) : "windows-" + f.arch);
     const name = base + ".svg", alt = base + "-dark.svg";
     bundle[name] = light.svg;
     const img = '<img src="./' + name + '" alt="' + xml(light.alt) + '" width="' + light.w + '">';
@@ -663,7 +911,7 @@ async function sync(api, opts) {
           if (row.type !== "tree" || row.mode !== "040000")
             fail("BAD_CONFIG", "Expected regular directory " + row.path);
           await read2(row.sha, row.path + "/");
-        } else if ([CFG, README, PNG].includes(path) || /^whereismyexe\/windows-(x64|arm64)(-dark)?\.svg$/.test(path)) {
+        } else if ([CFG, README, PNG].includes(path) || managedPath(path)) {
           if (row.type !== "blob" || row.mode !== "100644")
             fail("BAD_CONFIG", "Expected regular file " + path);
           files.set(path, row);
@@ -698,7 +946,8 @@ async function sync(api, opts) {
   async function diff(rev, desired) {
     const changed = {};
     for (const [path, value] of Object.entries(desired)) {
-      if (!rev.files.has(path) || await read(rev, path) !== value) changed[path] = value;
+      const hash = (0, import_node_crypto.createHash)("sha1").update("blob " + Buffer.byteLength(value) + "\0").update(value).digest("hex");
+      if (rev.files.get(path)?.sha !== hash) changed[path] = value;
     }
     return changed;
   }

@@ -1,5 +1,5 @@
 import { make, xml, scope } from './themes.js'
-import { fail, type Picked } from './release.ts'
+import { slot, fail, type Picked } from './release.ts'
 import type { Settings } from './config.ts'
 export const START = '<!-- WhereIsMyEXE: start -->',
   END = '<!-- WhereIsMyEXE: end -->'
@@ -19,7 +19,7 @@ export function view(c: Settings, image = '') {
 export function block(s: any, files: Picked[], tag: string, rel: string) {
   const notes = [
     s.version ? xml(tag) : '',
-    scope(files[0], s.lang),
+    files.every((f) => f.scope === files[0].scope) ? scope(files[0], s.lang) : '',
     '<a href="' + xml(rel) + '">' + (s.lang === 'ru' ? 'Все файлы' : 'All downloads') + '</a>',
   ]
     .filter(Boolean)
@@ -29,7 +29,7 @@ export function block(s: any, files: Picked[], tag: string, rel: string) {
   const previews = files.map((f) => {
     const light = make(f, s.style, 'light', s, files.length),
       dark = make(f, s.style, 'dark', s, files.length)
-    const base = 'whereismyexe/windows-' + f.arch
+    const base = 'whereismyexe/' + (f.platform ? slot(f) : 'windows-' + f.arch)
     const name = base + '.svg',
       alt = base + '-dark.svg'
     bundle[name] = light.svg

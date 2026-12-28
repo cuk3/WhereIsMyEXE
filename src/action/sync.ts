@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto'
 import { Github } from '../core/api.ts'
 import { CFG, README, PNG, config, checkPNG } from '../core/config.ts'
 import { block, replaceBlock, view, type Content } from '../core/render.ts'
-import { repository, fail, resolve, Failure, type Release } from '../core/release.ts'
+import { managedPath, repository, fail, resolve, Failure, type Release } from '../core/release.ts'
 const branch = 'whereismyexe/update'
 const signature = 'WhereIsMyEXE: update download buttons'
 const bot = 'github-actions[bot]'
@@ -56,10 +57,7 @@ export async function sync(api: Github, opts: Options) {
           if (row.type !== 'tree' || row.mode !== '040000')
             fail('BAD_CONFIG', 'Expected regular directory ' + row.path)
           await read(row.sha, row.path + '/')
-        } else if (
-          [CFG, README, PNG].includes(path) ||
-          /^whereismyexe\/windows-(x64|arm64)(-dark)?\.svg$/.test(path)
-        ) {
+        } else if ([CFG, README, PNG].includes(path) || managedPath(path)) {
           if (row.type !== 'blob' || row.mode !== '100644')
             fail('BAD_CONFIG', 'Expected regular file ' + path)
           files.set(path, row)
@@ -94,7 +92,12 @@ export async function sync(api: Github, opts: Options) {
   async function diff(rev: Revision, desired: Content) {
     const changed: Content = {}
     for (const [path, value] of Object.entries(desired)) {
-      if (!rev.files.has(path) || (await read(rev, path)) !== value) changed[path] = value
+      // The Git tree already contains the blob IDs. Avoid one API request per SVG.
+      const hash = createHash('sha1')
+        .update('blob ' + Buffer.byteLength(value) + '\0')
+        .update(value)
+        .digest('hex')
+      if (rev.files.get(path)?.sha !== hash) changed[path] = value
     }
     return changed
   }

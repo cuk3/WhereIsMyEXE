@@ -5,7 +5,7 @@ export const repo = 'microsoft/PowerToys'
 export const setup = lib
   .analyze(repo, demo)
   .filter((r) => r.file?.scope === 'user')
-  .map((r) => r.file)
+  .map(({ file: { platform, ...legacy } }) => legacy)
   .sort((a, b) => (a.arch === 'x64' ? -1 : 1))
 export function settings(mode = 'commit') {
   return {

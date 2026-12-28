@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Generate Windows download buttons for your GitHub README. Keep release links updated with a GitHub Action.">
+<meta name="description" content="Generate download buttons for Windows, macOS, Linux, Android and iOS for your GitHub README. Keep release links updated with a GitHub Action.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%236946e6'/%3E%3Cpath d='M20 7v17m-7-7 7 7 7-7M9 25v6h22v-6' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <title>WhereIsMyEXE · GitHub release buttons</title><style>__CSS__</style></head>
 <body>
@@ -11,7 +11,7 @@
 <div class="wrap">
 <div class="head"><h1>Конструктор кнопок</h1><div class="row"><button class="secondary copy"><i data-i="copy"></i>Копировать Markdown</button><button id="export" class="solid" title="Скачать ZIP с Markdown и SVG"><i data-i="dl"></i>Скачать ZIP</button></div></div>
 <section class="card import">
-<form id="search"><div class="searchBox"><i data-i="git" data-s="22"></i><input id="url" aria-label="Репозиторий" placeholder="https://github.com/owner/repo" required autocomplete="off" spellcheck="false"><button type="button" class="subtle" id="example">Пример PowerToys</button></div><button class="solid" id="submitRepo">Найти релиз</button></form>
+<form id="search"><div class="searchBox"><i data-i="git" data-s="22"></i><input id="url" aria-label="Репозиторий" placeholder="https://github.com/owner/repo" required autocomplete="off" spellcheck="false"><button type="button" class="subtle" id="multi">LocalSend</button><button type="button" class="subtle" id="example">PowerToys</button></div><button class="solid" id="submitRepo">Найти релиз</button></form>
 <div id="status" role="status" hidden></div></section>
 <main><aside class="card">
 <div class="part">
@@ -20,9 +20,8 @@
 <div class="between"><div class="meta"><a class="tag" id="releaseTag" href="https://github.com/microsoft/PowerToys/releases/tag/v0.103.3551" target="_blank" rel="noopener"><i data-i="tag" data-s="14"></i><span id="releaseName">v0.103.3551</span></a></div><button style="margin-top:10px" class="files" id="files">4 установщика <i data-i="right" data-s="15"></i></button></div>
 </div>
 <div class="part">
-<h2><i data-i="box"></i>Файлы релиза</h2>
-<button id="selectFiles" class="subtle" hidden>Выбор файлов и правил</button><div class="label">Архитектура Windows</div>
-<div class="group" id="arch"><button data-v="x64"><span class="check"><i data-i="check" data-s="12"></i></span>x64</button><button data-v="arm64"><span class="check"><i data-i="check" data-s="12"></i></span>ARM64</button></div>
+<div class="between"><h2><i data-i="box"></i>Платформы</h2><button class="subtle" id="selectFiles" hidden>Файлы и правила</button></div>
+<div id="arch"></div>
 <div class="label space" id="installLabel">Установка</div><div class="modes" id="scope"><button data-v="user">Для себя</button><button data-v="machine">Для всех на ПК</button></div>
 </div>
 <div class="part">
@@ -42,9 +41,7 @@
  </div>
  <div id="primary">
   <div class="label space">Основная кнопка</div>
-  <div class="modes" id="prefer" role="group" aria-label="Основная кнопка">
-   <button data-v="x64">x64</button><button data-v="arm64">ARM64</button><button data-v="none">Не выделять</button>
-  </div>
+  <select class="choiceSelect" id="prefer" aria-label="Основная кнопка"></select>
  </div>
  <div id="customPanel" hidden>
   <div class="label space">Форма</div>
@@ -60,7 +57,7 @@
   </div>
   <div class="label space">Значок</div>
   <div class="group" id="logo" role="group" aria-label="Значок">
-   <button data-v="win" title="Windows" aria-label="Windows"><i data-i="win"></i></button>
+   <button data-v="win" title="Платформа" aria-label="Платформа"><i data-i="win"></i></button>
    <button data-v="git" title="Git" aria-label="Git"><i data-i="git"></i></button>
    <button data-v="box" title="Коробка" aria-label="Коробка"><i data-i="box"></i></button>
    <button data-v="dl" title="Скачивание" aria-label="Скачивание"><i data-i="dl"></i></button>
@@ -71,7 +68,7 @@
  <div class="more">
   <button class="option" data-toggle="size">Размер файла<span class="switch"></span></button>
   <button class="option" data-toggle="version">Версия релиза<span class="switch"></span></button>
-  <button class="option" data-toggle="icon"><span id="iconCaption">Значок Windows</span><span class="switch"></span></button>
+  <button class="option" data-toggle="icon"><span id="iconCaption">Значок платформы</span><span class="switch"></span></button>
   <div class="option">Язык кнопок<div id="lang" class="modes tiny"><button data-v="en">EN</button><button data-v="ru">RU</button></div></div>
  </div>
  <button class="mobileJump" id="jump"><i data-i="eye"></i>Посмотреть в README</button>
@@ -94,7 +91,7 @@
 </div></div>
 <section id="comparison" hidden>
  <div class="intro between"><div><h3>Сравнение стилей</h3><p>Выбери строку, чтобы увидеть кнопки в README.</p></div>
- <div class="modes tiny" id="sample" role="group" aria-label="Архитектура для сравнения"></div></div>
+ <select class="choiceSelect" id="sample" aria-label="Кнопка для сравнения"></select></div>
  <div class="compareHeader"><span>Стиль</span><span><i data-i="sun" data-s="16"></i>Светлая тема</span><span><i data-i="moon" data-s="16"></i>Тёмная тема</span></div>
  <div id="pairs"></div>
 </section>

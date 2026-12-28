@@ -228,3 +228,194 @@ button:disabled {
     font-size: 18px;
   }
 }
+
+/* Platform controls share the GitHub release picker across presets and imports. */
+#multi,
+#clearPicks,
+#addLink {
+  color: var(--violet);
+  font-weight: 600;
+}
+#selectFiles {
+  margin: 0;
+}
+#arch {
+  margin-top: 12px;
+}
+.platform + .platform {
+  margin-top: 13px;
+}
+.platformHead {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 14px;
+  padding: 2px 0 6px;
+}
+.platformHead small {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.platformHead:hover {
+  color: var(--violet);
+}
+.variants {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.variants button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  gap: 5px;
+  color: #434958;
+  background: #fff;
+  padding: 6px 8px;
+  font-size: 12px;
+  min-height: 32px;
+}
+.variants button b {
+  font-weight: 500;
+  opacity: 0.84;
+  font-size: 11px;
+}
+.variants button span {
+  display: grid;
+  place-items: center;
+  border: 1px solid #bec3d1;
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  color: transparent;
+}
+.variants button.active {
+  background: #f4f1ff;
+  color: #5830c8;
+  border-color: #c5b7f7;
+}
+.variants button.active span {
+  background: var(--violet);
+  border-color: var(--violet);
+  color: white;
+}
+.variants button:hover {
+  border-color: var(--violet);
+}
+.choiceSelect,
+.targetFields select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 37px;
+  border: 1px solid #d9dce6;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: white;
+  color: #25293c;
+  font:
+    13px 'Segoe UI',
+    sans-serif;
+}
+#sample {
+  max-width: 225px;
+}
+#comparison .intro {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.targetFields:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 9px 0;
+}
+.targetFields select:disabled {
+  background: var(--fog);
+  color: #54586c;
+  opacity: 1;
+}
+#rules h4 {
+  margin: 16px 0 4px;
+}
+.candidate {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.candidateName {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  line-height: 1.55;
+}
+.candidateName input {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin: 3px 0;
+  accent-color: var(--violet);
+}
+.candidateName code {
+  font-size: 13px;
+}
+.candidateName small {
+  display: block;
+  color: #575c70;
+}
+#rules .candidate details {
+  margin: 4px 0 0 24px;
+  font-size: 12px;
+}
+.ruleActions {
+  position: sticky;
+  bottom: -24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.ruleActions #issue {
+  margin: 0;
+  font-size: 13px;
+}
+#manualList .assetPair {
+  margin: 10px 0 6px;
+}
+#manualList {
+  margin-bottom: 10px;
+}
+#dialog:has(#rules) {
+  width: min(650px, 95vw);
+}
+.plain .btns {
+  max-width: 720px;
+}
+@media (max-width: 880px) {
+  .platform + .platform {
+    margin-top: 10px;
+  }
+  .variants button {
+    min-height: 35px;
+  }
+}
+@media (max-width: 700px) {
+  #multi {
+    font-size: 12px;
+  }
+  #example {
+    display: none;
+  }
+  .ruleActions {
+    bottom: -14px;
+  }
+}
+@media (max-width: 400px) {
+  #multi {
+    display: none;
+  }
+}

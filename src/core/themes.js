@@ -1,5 +1,6 @@
 import { paths } from './icons.js'
-export const archName = (f) => (f.arch === 'arm64' ? 'ARM64' : 'x64')
+import { archName, targetName, formatName, platformName, slot, iconName } from './targets.ts'
+export { archName }
 export function size(f) {
   if (!f.size) return ''
   if (f.size < 1000) return f.size + ' B'
@@ -71,16 +72,18 @@ export function make(f, style, mode, state, count) {
     dark = mode === 'dark',
     ru = s.lang === 'ru',
     arch = archName(f)
-  const title = 'Windows ' + arch,
+  const title = targetName(f),
     down = ru ? 'Скачать' : 'Download',
     bytes = size(f),
     showSize = s.size && !!f.size
   const txtSize = showSize ? ' · ' + bytes : '',
-    fileType = f.name.toLowerCase().endsWith('.msi')
-      ? 'MSI'
-      : f.name.toLowerCase().endsWith('.zip')
-        ? 'ZIP'
-        : 'EXE'
+    fileType = f.platform
+      ? formatName(f)
+      : f.name.toLowerCase().endsWith('.msi')
+        ? 'MSI'
+        : f.name.toLowerCase().endsWith('.zip')
+          ? 'ZIP'
+          : 'EXE'
   const alt =
     down + ' ' + title + ' (' + fileType + ')' + txtSize + (scope(f, s.lang) ? ' — ' + scope(f, s.lang) : '')
   const withIcon = s.icon,
@@ -125,7 +128,10 @@ export function make(f, style, mode, state, count) {
         extra +
         '/>',
     )
-  function textAt(x, y, str, font, weight, color, anchor = 'start', face = sans) {
+  function textAt(x, y, str, font, weight, color, anchor = 'start', face = sans, limit = 0) {
+    // Constrain the longest platform labels on compact custom shapes.
+    const expected = str.length * font * (face === mono ? 0.61 : 0.56)
+    const fit = limit && expected > limit ? ' textLength="' + limit + '" lengthAdjust="spacingAndGlyphs"' : ''
     p.push(
       '<text x="' +
         x +
@@ -141,12 +147,15 @@ export function make(f, style, mode, state, count) {
         anchor +
         '" fill="' +
         color +
-        '">' +
+        '"' +
+        fit +
+        '>' +
         xml(str) +
         '</text>',
     )
   }
   function glyph(k, x, y, px, c) {
+    if (k === 'win' && f.platform) k = iconName(f.platform)
     if (k === 'none') return
     if (k === 'upload') {
       if (s.image)
@@ -195,27 +204,56 @@ export function make(f, style, mode, state, count) {
     return 'url(#' + id + ')'
   }
   if (style === 'native') {
-    const primary = count === 1 ? s.prefer !== 'none' : f.arch === s.prefer
+    const primary = count === 1 ? s.prefer !== 'none' : slot(f) === s.prefer
     const bg = primary ? (dark ? '#238636' : '#1f883d') : dark ? '#212830' : '#f6f8fa'
     const outline = primary ? (dark ? '#34a24b' : '#1a7536') : dark ? '#3d444d' : '#d1d9e0'
     const fg = primary ? '#ffffff' : regular
-    const start = withIcon ? 39 : 16
-    const label = down + (withIcon ? ' ' : ' Windows ') + arch
-    const central = (ru ? 58 : 71) + 51 + (withIcon ? 0 : 64)
-    const counter = showSize ? Math.max(73, bytes.length * 7 + 17) : 0
-    w = start + central + (showSize ? counter + 9 : 0) + 14
-    h = 39
-    box(0.5, 1.5, w - 1, h - 2, 7, dark ? '#010409' : '#e6e8eb')
-    box(0.5, 0.5, w - 1, h - 2, 7, bg, outline)
-    if (withIcon) glyph('win', 14, 11, 16, fg)
-    textAt(start + central / 2, 24, label, 14, 600, fg, 'middle')
-    if (showSize) {
-      const x = w - 13 - counter
-      box(x, 8.5, counter, 21, 10.5, primary ? (dark ? '#1a6631' : '#176a30') : dark ? '#343c46' : '#e6e9ed')
-      textAt(x + counter / 2, 23.5, bytes, 12, 500, fg, 'middle')
+    if (f.platform) {
+      w = 264
+      h = 56
+      box(0.5, 1.5, w - 1, h - 2, 8, dark ? '#010409' : '#e6e8eb')
+      box(0.5, 0.5, w - 1, h - 2, 8, bg, outline)
+      if (withIcon) glyph('win', 15, 16, 23, fg)
+      const x = withIcon ? 50 : 16
+      textAt(x, 23, title, 15, 600, fg, 'start', sans, w - x - 44)
+      textAt(
+        x,
+        41,
+        down + ' ' + fileType + txtSize,
+        12,
+        400,
+        primary ? '#ffffff' : muted,
+        'start',
+        sans,
+        w - x - 44,
+      )
+      glyph('dl', w - 34, 18, 18, fg)
+    } else {
+      const start = withIcon ? 39 : 16
+      const label = down + (withIcon ? ' ' : ' Windows ') + arch
+      const central = (ru ? 58 : 71) + 51 + (withIcon ? 0 : 64)
+      const counter = showSize ? Math.max(73, bytes.length * 7 + 17) : 0
+      w = start + central + (showSize ? counter + 9 : 0) + 14
+      h = 39
+      box(0.5, 1.5, w - 1, h - 2, 7, dark ? '#010409' : '#e6e8eb')
+      box(0.5, 0.5, w - 1, h - 2, 7, bg, outline)
+      if (withIcon) glyph('win', 14, 11, 16, fg)
+      textAt(start + central / 2, 24, label, 14, 600, fg, 'middle')
+      if (showSize) {
+        const x = w - 13 - counter
+        box(
+          x,
+          8.5,
+          counter,
+          21,
+          10.5,
+          primary ? (dark ? '#1a6631' : '#176a30') : dark ? '#343c46' : '#e6e9ed',
+        )
+        textAt(x + counter / 2, 23.5, bytes, 12, 500, fg, 'middle')
+      }
     }
   } else if (style === 'fluent') {
-    w = withIcon ? 267 : 225
+    w = f.platform ? 280 : withIcon ? 267 : 225
     h = 66
     const blue = dark ? '#77ceff' : '#0067be'
     box(1, 2, w - 2, h - 2.5, 10, dark ? '#05090e' : '#d5e0ed')
@@ -229,7 +267,8 @@ export function make(f, style, mode, state, count) {
       dark ? '#3a526a' : '#c3d8ef',
       1.2,
     )
-    if (withIcon) {
+    if (withIcon && f.platform && f.platform !== 'windows') glyph('win', 16, 17, 31, blue)
+    else if (withIcon) {
       const tile = [
         ['#4cd5ff', '#1488ed'],
         ['#54bdff', '#0274e5'],
@@ -240,17 +279,51 @@ export function make(f, style, mode, state, count) {
         box(16 + (n % 2) * 16, 17 + Math.floor(n / 2) * 16, 14.4, 14.4, 1.2, grad('pane' + n, a, b, 1)),
       )
     }
-    textAt(withIcon ? 60 : 17, 28, title, 16, 600, dark ? '#f0f6ff' : '#11253a')
-    textAt(withIcon ? 60 : 17, 47, down + ' ' + fileType + txtSize, 12, 400, dark ? '#c3d5e4' : '#3e5a75')
+    textAt(
+      withIcon ? 60 : 17,
+      28,
+      title,
+      16,
+      600,
+      dark ? '#f0f6ff' : '#11253a',
+      'start',
+      sans,
+      f.platform ? 166 : 0,
+    )
+    textAt(
+      withIcon ? 60 : 17,
+      47,
+      down + ' ' + fileType + txtSize,
+      12,
+      400,
+      dark ? '#c3d5e4' : '#3e5a75',
+      'start',
+      sans,
+      f.platform ? 166 : 0,
+    )
     box(w - 47, 16, 33, 33, 7, blue)
     glyph('dl', w - 40, 22.5, 19, dark ? '#061d31' : 'white')
   } else if (style === 'minimal') {
-    w = (withIcon ? 193 : 170) + (showSize ? 84 : 0)
+    w = f.platform ? 280 : (withIcon ? 193 : 170) + (showSize ? 84 : 0)
     h = 44
     box(0.5, 0.5, w - 1, h - 1, 22, paper, dark ? '#56616e' : '#bac3cf')
     if (withIcon) glyph('win', 18, 14.5, 15, regular)
-    textAt(withIcon ? 43 : 20, 27, title, 14, 500, regular)
-    if (showSize) textAt(w - 47, 27, bytes, 13, 400, muted, 'end')
+    if (f.platform) {
+      const x = withIcon ? 43 : 20
+      textAt(
+        x,
+        27,
+        title,
+        13,
+        600,
+        regular,
+        'start',
+        sans,
+        Math.min(129, w - x - 52 - Math.min(108, (fileType.length + txtSize.length) * 6.5)),
+      )
+      textAt(w - 42, 27, fileType + txtSize, 11.5, 400, muted, 'end', sans, 108)
+    } else textAt(withIcon ? 43 : 20, 27, title, 14, 500, regular)
+    if (!f.platform && showSize) textAt(w - 47, 27, bytes, 13, 400, muted, 'end')
     line(
       'M' + (w - 25) + ' 14v15m-6-6 6 6 6-6',
       'none',
@@ -259,7 +332,7 @@ export function make(f, style, mode, state, count) {
       'stroke-linecap="round" stroke-linejoin="round"',
     )
   } else if (style === 'retro') {
-    w = withIcon ? 264 : 224
+    w = f.platform ? 280 : withIcon ? 264 : 224
     h = 60
     const face = 'Tahoma, Verdana, Arial, sans-serif'
     p.push('<g shape-rendering="crispEdges">')
@@ -275,7 +348,8 @@ export function make(f, style, mode, state, count) {
         (h - 16) +
         '" fill="none" stroke="#363636" stroke-dasharray="1 2"/>',
     )
-    if (withIcon) {
+    if (withIcon && f.platform && f.platform !== 'windows') glyph('win', 17, 15, 29, '#000080')
+    else if (withIcon) {
       // A tiny pixel-art disk with a four-pane label.
       p.push('<g transform="translate(16 14) scale(2)">')
       line('M0 0h14v1h1v1h1v14H0Z', '#101018')
@@ -295,7 +369,17 @@ export function make(f, style, mode, state, count) {
     line('M' + arrowX + ' 21h7v9h5l-8.5 9-8.5-9h5Z', '#000080')
     p.push('</g>')
     textAt(withIcon ? 60 : 19, 27, title, 15, 700, '#050505', 'start', face)
-    textAt(withIcon ? 60 : 19, 44, down + ' ' + fileType + txtSize, 12, 400, '#171717', 'start', face)
+    textAt(
+      withIcon ? 60 : 19,
+      44,
+      down + ' ' + fileType + txtSize,
+      12,
+      400,
+      '#171717',
+      'start',
+      face,
+      f.platform ? 172 : 0,
+    )
   } else if (style === 'terminal') {
     w = withIcon ? 275 : 250
     h = 59
@@ -303,17 +387,26 @@ export function make(f, style, mode, state, count) {
       stroke = dark ? '#35574c' : '#192e29'
     box(0.5, 0.5, w - 1, h - 1, 6, '#0d1b19', stroke)
     textAt(14, 24, '>', 16, 700, fg, 'start', mono)
-    textAt(
-      32,
-      24,
-      (ru ? 'скачать' : 'download') + ' win-' + arch.toLowerCase(),
-      14,
-      600,
-      '#ecfff7',
-      'start',
-      mono,
-    )
-    box(34 + ((ru ? 7 : 8) + 5 + arch.length) * 8.45, 12, 7, 14, 0, fg)
+    if (f.platform) {
+      const command =
+        (ru ? 'скачать' : 'download') +
+        ' ' +
+        [f.platform, f.arch === 'generic' ? '' : f.arch].filter(Boolean).join('-')
+      textAt(32, 24, command, 13, 600, '#ecfff7', 'start', mono, w - 91)
+      box(36 + Math.min(w - 91, command.length * 7.93), 12, 7, 14, 0, fg)
+    } else {
+      textAt(
+        32,
+        24,
+        (ru ? 'скачать' : 'download') + ' win-' + arch.toLowerCase(),
+        14,
+        600,
+        '#ecfff7',
+        'start',
+        mono,
+      )
+      box(34 + ((ru ? 7 : 8) + 5 + arch.length) * 8.45, 12, 7, 14, 0, fg)
+    }
     textAt(
       15,
       44,
@@ -343,7 +436,7 @@ export function make(f, style, mode, state, count) {
     const border = outline ? 2 : 1
     const ix = withIcon ? inset + px + 10 : inset
     if (badge) {
-      const cut = Math.round(w * (withIcon ? 0.44 : 0.39)),
+      const cut = Math.round(w * (f.platform ? (withIcon ? 0.39 : 0.3) : withIcon ? 0.44 : 0.39)),
         base = dark ? '#323b49' : '#263143'
       defs.push(
         '<clipPath id="frame"><rect x="0" y="0" width="' +
@@ -357,15 +450,60 @@ export function make(f, style, mode, state, count) {
       box(0.5, 0.5, w - 1, h - 1, r, c, stroke)
       p.push('<path d="M0 0H' + cut + 'V' + h + 'H0Z" fill="' + base + '" clip-path="url(#frame)"/>')
       if (withIcon) glyph(logo, inset, h / 2 - px / 2, px, 'white')
-      textAt((cut + (withIcon ? inset + px + 4 : 0)) / 2, h / 2 + 4.5, down, 12.5, 600, 'white', 'middle')
-      textAt((w + cut) / 2, h / 2 + 4.5, arch + txtSize, 12.5, 600, on, 'middle')
+      textAt(
+        (cut + (withIcon ? inset + px + 4 : 0)) / 2,
+        h / 2 + 4.5,
+        f.platform ? platformName(f) : down,
+        12.5,
+        600,
+        'white',
+        'middle',
+      )
+      textAt(
+        (w + cut) / 2,
+        h / 2 + 4.5,
+        (f.platform
+          ? [
+              f.arch === 'generic' ? '' : f.platform === 'macos' && f.arch === 'arm64' ? 'ARM64' : arch,
+              fileType,
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : arch) + txtSize,
+        12.5,
+        600,
+        on,
+        'middle',
+        sans,
+        f.platform ? w - cut - 12 : 0,
+      )
     } else {
       box(border / 2, border / 2, w - border, h - border, r, fill, stroke, border)
       if (withIcon) glyph(logo, inset, h / 2 - px / 2, px, fg)
       const minSpace = w - ix - inset,
         arrow = minSpace >= 189
-      textAt(ix, h / 2 - 4, title, Math.min(17, Math.round(h * 0.29)), 650, fg)
-      textAt(ix, h / 2 + 14, down + ' ' + fileType + txtSize, minSpace < 160 ? 11.5 : 12.5, 450, fg)
+      textAt(
+        ix,
+        h / 2 - 4,
+        title,
+        Math.min(17, Math.round(h * 0.29)),
+        650,
+        fg,
+        'start',
+        sans,
+        f.platform ? minSpace - (arrow ? 24 : 0) : 0,
+      )
+      textAt(
+        ix,
+        h / 2 + 14,
+        down + ' ' + fileType + txtSize,
+        minSpace < 160 ? 11.5 : 12.5,
+        450,
+        fg,
+        'start',
+        sans,
+        f.platform ? minSpace - (arrow ? 24 : 0) : 0,
+      )
       if (arrow && (!withIcon || logo !== 'dl')) glyph('dl', w - inset - 19, h / 2 - 9.5, 19, fg)
     }
   }

@@ -1,0 +1,170 @@
+{
+  "tag_name": "v1.19.1",
+  "id": 478374958,
+  "html_url": "https://github.com/localsend/localsend/releases/tag/v1.19.1",
+  "prerelease": false,
+  "draft": false,
+  "assets": [
+    {
+      "name": "LocalSend-1.19.1-android-arm32v7.apk",
+      "size": 39654267,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-android-arm32v7.apk",
+      "state": "uploaded",
+      "id": 866011841
+    },
+    {
+      "name": "LocalSend-1.19.1-android-arm64v8.apk",
+      "size": 46890169,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-android-arm64v8.apk",
+      "state": "uploaded",
+      "id": 866011939
+    },
+    {
+      "name": "LocalSend-1.19.1-android-google-play.apk",
+      "size": 129141027,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-android-google-play.apk",
+      "state": "uploaded",
+      "id": 867217046
+    },
+    {
+      "name": "LocalSend-1.19.1-android-x64.apk",
+      "size": 49180014,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-android-x64.apk",
+      "state": "uploaded",
+      "id": 866012121
+    },
+    {
+      "name": "LocalSend-1.19.1-linux-arm-64.deb",
+      "size": 24645086,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-linux-arm-64.deb",
+      "state": "uploaded",
+      "id": 866012940
+    },
+    {
+      "name": "LocalSend-1.19.1-linux-arm-64.tar.gz",
+      "size": 32320770,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-linux-arm-64.tar.gz",
+      "state": "uploaded",
+      "id": 866012592
+    },
+    {
+      "name": "LocalSend-1.19.1-linux-x86-64.AppImage",
+      "size": 61809856,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-linux-x86-64.AppImage",
+      "state": "uploaded",
+      "id": 866013371
+    },
+    {
+      "name": "LocalSend-1.19.1-linux-x86-64.AppImage.zsync",
+      "size": 211514,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-linux-x86-64.AppImage.zsync",
+      "state": "uploaded",
+      "id": 866013556
+    },
+    {
+      "name": "LocalSend-1.19.1-linux-x86-64.deb",
+      "size": 24667436,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-linux-x86-64.deb",
+      "state": "uploaded",
+      "id": 866012771
+    },
+    {
+      "name": "LocalSend-1.19.1-linux-x86-64.rpm",
+      "size": 18208976,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-linux-x86-64.rpm",
+      "state": "uploaded",
+      "id": 866013117
+    },
+    {
+      "name": "LocalSend-1.19.1-linux-x86-64.tar.gz",
+      "size": 31997726,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-linux-x86-64.tar.gz",
+      "state": "uploaded",
+      "id": 866012334
+    },
+    {
+      "name": "LocalSend-1.19.1-windows-arm-64.zip",
+      "size": 24574486,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-windows-arm-64.zip",
+      "state": "uploaded",
+      "id": 866013857
+    },
+    {
+      "name": "LocalSend-1.19.1-windows-x86-64.exe",
+      "size": 19942288,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-windows-x86-64.exe",
+      "state": "uploaded",
+      "id": 866014063
+    },
+    {
+      "name": "LocalSend-1.19.1-windows-x86-64.zip",
+      "size": 26125828,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-windows-x86-64.zip",
+      "state": "uploaded",
+      "id": 866013684
+    },
+    {
+      "name": "LocalSend-1.19.1.dmg",
+      "size": 52946666,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1.dmg",
+      "state": "uploaded",
+      "id": 867188598
+    },
+    {
+      "name": "LocalSend-CLI-1.19.1-linux-arm-64-musl.tar.gz",
+      "size": 4732513,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-CLI-1.19.1-linux-arm-64-musl.tar.gz",
+      "state": "uploaded",
+      "id": 866014657
+    },
+    {
+      "name": "LocalSend-CLI-1.19.1-linux-arm-64.tar.gz",
+      "size": 4671158,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-CLI-1.19.1-linux-arm-64.tar.gz",
+      "state": "uploaded",
+      "id": 866014406
+    },
+    {
+      "name": "LocalSend-CLI-1.19.1-linux-x86-64-musl.tar.gz",
+      "size": 4830239,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-CLI-1.19.1-linux-x86-64-musl.tar.gz",
+      "state": "uploaded",
+      "id": 866014526
+    },
+    {
+      "name": "LocalSend-CLI-1.19.1-linux-x86-64.tar.gz",
+      "size": 4790362,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-CLI-1.19.1-linux-x86-64.tar.gz",
+      "state": "uploaded",
+      "id": 866014235
+    },
+    {
+      "name": "LocalSend-CLI-1.19.1-macos-arm-64.tar.gz",
+      "size": 4149129,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-CLI-1.19.1-macos-arm-64.tar.gz",
+      "state": "uploaded",
+      "id": 867210124
+    },
+    {
+      "name": "LocalSend-CLI-1.19.1-macos-x86-64.tar.gz",
+      "size": 4436217,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-CLI-1.19.1-macos-x86-64.tar.gz",
+      "state": "uploaded",
+      "id": 867210596
+    },
+    {
+      "name": "LocalSend-CLI-1.19.1-windows-arm-64.exe",
+      "size": 8377568,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-CLI-1.19.1-windows-arm-64.exe",
+      "state": "uploaded",
+      "id": 866014968
+    },
+    {
+      "name": "LocalSend-CLI-1.19.1-windows-x86-64.exe",
+      "size": 9809640,
+      "browser_download_url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-CLI-1.19.1-windows-x86-64.exe",
+      "state": "uploaded",
+      "id": 866014800
+    }
+  ]
+}

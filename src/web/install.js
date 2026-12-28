@@ -1,3 +1,4 @@
+import { targetName, formatName } from '../core/targets.ts'
 import template from '../../templates/whereismyexe.yml'
 export const ref = __ACTION_REF__
 export const workflow = (mode) =>
@@ -56,7 +57,15 @@ export function instructions(name, tag, mode, links, lang) {
             : '3. Commit the files. This is a static kit. Update it manually.',
         ]),
     '',
-    ...links.map((f) => '- ' + f.url),
+    ...(auto
+      ? [
+          ru
+            ? 'Action обновляет только выбранные кнопки. Если для одной из них не удаётся выбрать ровно один файл, весь блок остаётся прежним. Для новых платформ заново создай комплект.'
+            : 'The Action updates only the selected buttons. If a rule fails to match exactly one file, the entire block stays unchanged. Generate a fresh kit to include new platforms.',
+          '',
+        ]
+      : []),
+    ...links.map((f) => '- ' + targetName(f) + ' · ' + formatName(f) + ' · ' + f.url),
     '',
     ru ? '## Добровольная подпись' : '## Optional credit',
     '',

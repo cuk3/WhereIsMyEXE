@@ -39,8 +39,55 @@ with sync_playwright() as pw:
                 folder=root/name;z.extractall(folder)
                 subprocess.run(['node','tests/parity.mjs',str(folder)],check=True)
             return z.namelist()
-    assert p.locator('#links a').count()==2
+    assert p.locator('#links a').count()==6, errors
+    assert p.locator('#arch .platform').count()==4
     snap('start')
+    download('multi-default')
+    for lang in ['en','ru']:
+        if lang=='ru':p.click('#language')
+        for n in [320,390,768,1024,1440]:
+            p.set_viewport_size({'width':n,'height':900})
+            for view in ['preview','compare','code']:
+                pick('view',view)
+                assert p.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),(lang,n,view)
+                if view=='compare':assert p.locator('.pair img').count()==12
+            pick('view','preview')
+            if n==390:snap('multi-mobile-'+lang)
+    assert p.inner_text('#submitRepo')=='Найти релиз'
+    pick('lang','ru')
+    snap('multi-ru')
+    p.click('#toggle-windows-x64-exe')
+    p.click('#toggle-linux-x64-rpm')
+    p.click('#toggle-linux-x64-deb')
+    p.click('#group-android')
+    p.click('#group-android')
+    assert p.locator('#links a').count()==6
+    p.select_option('#prefer','linux-x64-rpm')
+    pick('lang','ru')
+    for style in ['native','minimal','fluent','retro','terminal','custom']:
+        pick('style',style)
+        pick('theme','dark')
+        p.evaluate('Promise.all(Array.from(document.images).map(i=>i.decode()))')
+        pick('theme','light')
+        names=download('multi-'+style)
+        assert 'whereismyexe/linux-x64-rpm.svg' in names and 'whereismyexe/linux-x64-deb.svg' in names
+        assert 'whereismyexe/windows-x64-exe.svg' not in names
+    p.click('#selectFiles')
+    p.wait_for_selector('#rules')
+    assert p.locator('#rules input[type=checkbox]:checked').count()==6
+    # Choose the CPU for the DMG that has no architecture in its filename.
+    dmg=p.locator('.candidate').filter(has_text='LocalSend-1.19.1.dmg')
+    dmg.locator('select').last.select_option('arm64')
+    p.click('#rules button[type=submit]')
+    assert p.locator('#links a').count()==6
+    assert 'macos-arm64-dmg' in p.locator('#md').text_content()
+    assert 'macos-generic-dmg' not in p.locator('#md').text_content()
+    download('multi-manual-cpu')
+    p.click('#language')
+    p.click('#example')
+    p.click('#reset')
+    assert p.locator('#links a').count()==2
+    snap('powertoys')
     for lang in ['en','ru']:
         if lang=='ru':p.click('#language')
         for n in [320,390,768,1024,1440]:
@@ -68,6 +115,9 @@ with sync_playwright() as pw:
     p.press('#url','Enter')
     p.wait_for_selector('#rules')
     snap('choice')
+    for box in p.locator('#rules input[type=checkbox]').all():box.check()
+    p.click('#rules button[type=submit]')
+    assert p.locator('#issue').text_content()
     p.click('[data-pair]:has-text("Для себя")')
     p.click('#rules button[type=submit]')
     assert p.locator('#links a').count()==2
@@ -78,9 +128,17 @@ with sync_playwright() as pw:
     pick('mode','static')
     assert all(not n.startswith('.github/') for n in download('static'))
     p.click('#project')
-    p.fill('#url-x64','https://github.com/example-owner/clicky/releases/download/2.0/test-x64.exe')
+    p.fill('#url-0','https://github.com/example-owner/clicky/releases/download/2.0/test-x64.exe')
+    p.click('#addLink')
+    p.fill('#url-1','https://github.com/example-owner/clicky/releases/download/2.0/test-aarch64.dmg')
+    p.click('#addLink')
+    p.fill('#url-2','https://github.com/example-owner/clicky/releases/download/2.0/test.zip')
     p.click('#fileForm button[type=submit]')
-    assert p.locator('#links a').count()==1
+    assert p.locator('#issue').text_content()
+    p.locator('#manualList .targetFields').last.locator('select').first.select_option('ios')
+    p.click('#fileForm button[type=submit]')
+    assert p.locator('#links a').count()==3
+    assert 'ios-generic-zip' in p.locator('#md').text_content()
     assert 'clicky' in p.locator('#md').text_content()
     p.click('#example')
     p.fill('#url','https://bad.invalid/example/test')

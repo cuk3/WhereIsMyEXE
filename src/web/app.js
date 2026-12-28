@@ -6,6 +6,19 @@ import { checkPNG, config, CFG, PNG } from '../core/config.ts'
 import { Github } from '../core/api.ts'
 import { zip } from './zip.js'
 import demo from './demo.json'
+import multi from './localsend.json'
+import {
+  slot,
+  targetName,
+  formatName,
+  platforms,
+  architectures,
+  systems,
+  supports,
+  iconName,
+  order,
+  inspectName,
+} from '../core/targets.ts'
 import { workflow, instructions, ref } from './install.js'
 import { dictionary } from './strings.js'
 const $ = (s) => document.getElementById(s),
@@ -24,9 +37,9 @@ let current = demo,
 function defaultState() {
   return {
     mode: 'commit',
-    arch: ['x64', 'arm64'],
+    enabled: [],
     scope: 'user',
-    prefer: 'x64',
+    prefer: 'none',
     style: 'native',
     size: true,
     version: true,
@@ -41,7 +54,7 @@ function defaultState() {
     width: 273,
     height: 68,
     radius: 12,
-    sample: 'x64',
+    sample: '',
     remembered: { card: [273, 68, 12], line: [273, 64, 10], badge: [240, 34, 6] },
   }
 }
@@ -82,18 +95,86 @@ $('colors').innerHTML =
     )
     .join('') +
   '<label title="Свой цвет" class="swatch custom"><input type="color" aria-label="Свой цвет" id="custom"></label>'
-const selected = () =>
-  files.filter((f) => state.arch.includes(f.arch) && (!isDemo || f.scope === state.scope))
+const available = () => files.filter((f) => !isDemo || f.scope === state.scope)
+const selected = () => available().filter((f) => state.enabled.includes(slot(f)))
+const label = (f) => targetName(f) + ' · ' + formatName(f)
+const option = (v, caption) => '<option value="' + xml(v) + '">' + xml(caption) + '</option>'
+function updateTargets() {
+  const all = available()
+  const focus = document.activeElement?.id
+  const root = $('arch')
+  root.replaceChildren()
+  function change(ids, enable) {
+    const keep = state.enabled.filter((k) => !ids.includes(k))
+    const next = enable ? [...keep, ...ids] : keep
+    if (!next.length) return toast(t('Оставь хотя бы одну кнопку', 'Keep at least one button'))
+    if (next.length > 32) return toast(t('Можно выбрать до 32 кнопок', 'Choose up to 32 buttons'))
+    state.enabled = next
+    render()
+  }
+  for (const p of systems) {
+    const list = all.filter((f) => f.platform === p)
+    if (!list.length) continue
+    const group = document.createElement('div')
+    group.className = 'platform'
+    const ids = list.map(slot),
+      count = ids.filter((k) => state.enabled.includes(k)).length
+    const header = document.createElement('button')
+    header.id = 'group-' + p
+    header.className = 'platformHead'
+    header.title = t('Выбрать или убрать все кнопки · ', 'Toggle all buttons · ') + platforms[p]
+    header.innerHTML =
+      icon(iconName(p), 17) + platforms[p] + '<small>' + count + ' / ' + list.length + '</small>'
+    header.setAttribute('aria-pressed', count === 0 ? 'false' : count === list.length ? 'true' : 'mixed')
+    header.onclick = () => change(ids, count !== ids.length)
+    group.append(header)
+    const buttons = document.createElement('div')
+    buttons.className = 'variants'
+    for (const f of list) {
+      const b = document.createElement('button'),
+        k = slot(f)
+      b.id = 'toggle-' + k
+      b.dataset.target = k
+      b.title = f.name
+      b.setAttribute('aria-label', label(f))
+      const enabled = state.enabled.includes(k)
+      active(b, enabled)
+      b.innerHTML =
+        '<span>' +
+        icon('check', 11) +
+        '</span>' +
+        (archName(f) || t('CPU не указан', 'CPU unknown')) +
+        ' <b>' +
+        formatName(f) +
+        '</b>'
+      b.onclick = () => change([k], !enabled)
+      buttons.append(b)
+    }
+    group.append(buttons)
+    root.append(group)
+  }
+  if (focus && root.contains($(focus))) $(focus).focus({ preventScroll: true })
+  const links = selected()
+  if (state.prefer !== 'none' && !state.enabled.includes(state.prefer)) state.prefer = slot(links[0])
+  $('prefer').innerHTML =
+    links.map((f) => option(slot(f), label(f))).join('') + option('none', t('Не выделять', 'No emphasis'))
+  $('prefer').value = state.prefer
+  document.querySelector('#logo [data-v="win"]').innerHTML = icon(iconName(links[0].platform), 18)
+}
+$('prefer').onchange = (e) => {
+  state.prefer = e.target.value
+  render()
+}
 function active(b, val) {
   b.classList.toggle('active', val)
   b.setAttribute('aria-pressed', String(val))
 }
 function updateControls() {
+  updateTargets()
   const s = state
   qa('[data-v]').forEach((b) => {
     const k = b.parentNode.id
-    if (k === 'arch') b.disabled = !files.some((f) => f.arch === b.dataset.v)
-    active(b, k === 'arch' ? s.arch.includes(b.dataset.v) : s[k] === b.dataset.v && (k !== 'logo' || s.icon))
+    active(b, s[k] === b.dataset.v && (k !== 'logo' || s.icon))
   })
   document.querySelector('[data-toggle="size"]').hidden = !selected().some((f) => f.size)
   document.querySelector('[data-toggle="version"]').hidden = !tag
@@ -103,14 +184,14 @@ function updateControls() {
   if (document.activeElement !== $('hex')) $('hex').value = s.color
   $('custom').value = s.color
   $('customPanel').hidden = s.style !== 'custom'
-  $('primary').hidden = s.style !== 'native' || s.arch.length < 2
+  $('primary').hidden = s.style !== 'native'
   $('height').min = s.shape === 'badge' ? 30 : 48
   $('radius').max = Math.floor(s.height / 2)
   for (const field of ['width', 'height', 'radius']) {
     $(field).value = s[field]
     $(field).nextElementSibling.textContent = s[field] + ' px'
   }
-  $('iconCaption').textContent = s.style === 'custom' ? 'Показать значок' : 'Значок Windows'
+  $('iconCaption').textContent = s.style === 'custom' ? 'Показать значок' : 'Значок платформы'
   active($('upload'), s.logo === 'upload' && s.icon)
   $('upload').innerHTML = (s.image ? '<img src="' + s.image + '" alt="">' : icon('upload', 16)) + 'PNG'
   const comparing = s.view === 'compare',
@@ -129,19 +210,13 @@ function scrollPreview() {
     document.querySelector('.panel').scrollIntoView({ block: 'start' })
 }
 function compare(links) {
-  if (!links.some((f) => f.arch === state.sample)) state.sample = links[0].arch
-  const file = links.find((f) => f.arch === state.sample)
-  $('sample').innerHTML = links
-    .map((f) => '<button data-arch="' + f.arch + '">' + archName(f) + '</button>')
-    .join('')
-  for (const b of qa('#sample button')) {
-    active(b, b.dataset.arch === state.sample)
-    b.disabled = links.length === 1
-    b.onclick = () => {
-      state.sample = b.dataset.arch
-      compare(links)
-      $('sample').querySelector('.active').focus({ preventScroll: true })
-    }
+  if (!links.some((f) => slot(f) === state.sample)) state.sample = slot(links[0])
+  const file = links.find((f) => slot(f) === state.sample)
+  $('sample').innerHTML = links.map((f) => option(slot(f), label(f))).join('')
+  $('sample').value = state.sample
+  $('sample').onchange = (e) => {
+    state.sample = e.target.value
+    compare(links)
   }
   $('pairs').replaceChildren()
   for (const [key, theme] of Object.entries(themes)) {
@@ -196,11 +271,7 @@ qa('[data-v]').forEach(
     (b.onclick = () => {
       const k = b.parentNode.id,
         v = b.dataset.v
-      if (k === 'arch') {
-        if (state.arch.length === 1 && state.arch.includes(v)) return toast('Оставь хотя бы одну архитектуру')
-        state.arch = state.arch.includes(v) ? state.arch.filter((a) => a !== v) : [...state.arch, v]
-        if (!state.arch.includes(state.sample)) state.sample = state.arch[0]
-      } else if (k === 'shape') {
+      if (k === 'shape') {
         state.remembered[state.shape] = [state.width, state.height, state.radius]
         ;[state.width, state.height, state.radius] = state.remembered[v]
         state.shape = v
@@ -291,11 +362,8 @@ $('jump').onclick = () => {
 }
 $('reset').onclick = () => {
   state = defaultState()
-  if (customProject) {
-    state.arch = [...new Set(files.map((f) => f.arch))]
-    state.scope = files[0].scope
-    state.prefer = state.sample = state.arch[0]
-  }
+  state.enabled = [...initialSelection]
+  state.prefer = state.sample = state.enabled[0]
   render()
   toast('Исходные настройки восстановлены')
 }
@@ -329,9 +397,10 @@ qa('.copy').forEach(
       toast('Markdown скопирован. SVG для него лежат в ZIP.')
     }),
 )
-// A Windows project may be described entirely by one or two GitHub release links.
+// A pasted link can also be used for a static export.
 // Manual mode never calls a network API or follows a download link to infer metadata.
-let customProject = false,
+let initialSelection = [],
+  customProject = false,
   projectName = 'microsoft/PowerToys'
 const example = { files, tag, rel, title: projectName, release: demo }
 const originalPreview = {
@@ -340,30 +409,29 @@ const originalPreview = {
   home: $('repoHome').href,
 }
 const defaultURL = 'https://github.com/'
-function switchProject(project) {
+function switchProject(project, scroll = true, preserve = false) {
   customProject = project !== example
   isDemo = !customProject
   current = project.release || null
   historical = !!project.historical
   previous = project.previous || null
-  state.mode = current && !historical ? 'commit' : 'static'
-  state.confirmRule = false
-  files = project.files
+  if (!preserve) state.mode = current && !historical ? 'commit' : 'static'
+  files = [...project.files].sort(order)
   rel = project.rel
   tag = project.tag
   projectName = project.title
-  state.arch = [...new Set(files.map((f) => f.arch))]
+  initialSelection = project.enabled || [...new Set(files.map(slot))]
+  state.enabled = [...initialSelection]
   state.scope = customProject ? 'file' : 'user'
-  state.prefer = state.sample = state.arch[0]
+  if (!preserve) state.prefer = state.sample = state.enabled[0]
   state.view = 'preview'
   const home = defaultURL + projectName
   $('repoHome').href = home
   $('repoPath').textContent = projectName
   $('releaseTag').href = rel
   $('releaseName').textContent = tag || 'Latest'
-  $('files').innerHTML =
-    (customProject ? (files.length === 1 ? '1 файл' : '2 файла') : '4 установщика') + icon('right', 15)
-  $('project').textContent = customProject ? 'Изменить' : 'Свой релиз'
+  if (isDemo) $('files').innerHTML = '4 установщика' + icon('right', 15)
+  $('project').textContent = current ? 'Ссылки вручную' : 'Изменить'
   $('scope').hidden = customProject
   $('installLabel').hidden = customProject
   $('hero').hidden = customProject
@@ -378,14 +446,14 @@ function switchProject(project) {
     : originalPreview.desc
   $('canvas').classList.toggle('plain', customProject)
   $('releaseHint').hidden = !customProject
-  $('demoStamp').hidden = customProject
+  $('demoStamp').hidden = current !== demo && current !== multi
   $('selectFiles').hidden = !current || isDemo
   render()
   $('dialog').close()
-  scrollPreview()
+  if (scroll) scrollPreview()
 }
-function parseAsset(raw, weight, arch) {
-  const title = arch === 'x64' ? 'x64' : 'ARM64'
+function parseAsset(raw, weight, index) {
+  const title = '#' + (index + 1)
   if (!raw.trim()) {
     if (weight.trim()) throw Error(title + ' — укажи ссылку или убери размер.')
     return null
@@ -427,8 +495,8 @@ function parseAsset(raw, weight, arch) {
     name.length > 255
   )
     throw Error(title + ' — проверь название файла и версию.')
-  if (!/\.(exe|msi|zip)$/i.test(name))
-    throw Error(title + ' — выбери файл Windows с расширением EXE, MSI или ZIP.')
+  const detected = inspectName(name.toLowerCase())
+  if (!detected.format) throw Error(title + ' — ' + t('Неподдерживаемый файл', 'Unsupported file'))
   const num = weight.trim().replace(',', '.')
   if (num && (!/^\d{1,5}(\.\d{1,3})?$/.test(num) || Number(num) <= 0 || Number(num) > 99999)) {
     throw Error(title + ' — введи размер файла в МБ, например 12,5.')
@@ -440,61 +508,131 @@ function parseAsset(raw, weight, arch) {
     title: titlePath,
     rel: defaultURL + titlePath + '/releases/' + (version ? 'tag/' + m[4] : 'latest'),
     tag: version,
-    asset: { name, url: u.href, arch, scope: 'file', size: num ? Math.round(Number(num) * 1e6) : 0 },
+    asset: { ...detected, name, url: u.href, scope: 'file', size: num ? Math.round(Number(num) * 1e6) : 0 },
+  }
+}
+// An explicit choice can fill a gap in a name, but cannot contradict a known OS or CPU.
+function targetFields(host, detected, chosen = detected) {
+  const os = document.createElement('select'),
+    cpu = document.createElement('select')
+  host.replaceChildren(os, cpu)
+  os.setAttribute('aria-label', t('Платформа', 'Platform'))
+  cpu.setAttribute('aria-label', t('Архитектура', 'Architecture'))
+  const allowed = systems.filter(
+    (p) => (!detected.platform || detected.platform === p) && supports(p, detected.arch, detected.format),
+  )
+  os.innerHTML =
+    (detected.platform ? '' : option('', t('Выбери ОС', 'Choose OS'))) +
+    allowed.map((p) => option(p, platforms[p])).join('')
+  os.value = chosen.platform || ''
+  os.disabled = !!detected.platform
+  function update() {
+    const a = detected.arch === 'generic' && os.value ? architectures[os.value] : [detected.arch]
+    cpu.innerHTML = a
+      .map((arch) =>
+        option(arch, archName({ arch, platform: os.value }) || t('CPU не указан', 'CPU unknown')),
+      )
+      .join('')
+    cpu.value = a.includes(chosen.arch) ? chosen.arch : detected.arch
+    cpu.disabled = detected.arch !== 'generic' || !os.value
+  }
+  os.onchange = update
+  update()
+  return () => ({ platform: os.value, arch: cpu.value })
+}
+function checkSelection(chosen) {
+  if (!chosen.length || chosen.length > 32)
+    throw Error(t('Выбери от 1 до 32 кнопок.', 'Choose 1 to 32 buttons.'))
+  const ids = new Set()
+  for (const f of chosen) {
+    if (!f.platform || !supports(f.platform, f.arch, f.format))
+      throw Error(t('Укажи платформу для ', 'Choose the platform for ') + f.name)
+    if (ids.has(slot(f))) throw Error(t('Оставь один файл для ', 'Select just one file for ') + label(f))
+    ids.add(slot(f))
   }
 }
 function projectForm() {
-  const fields = ['x64', 'arm64']
-    .map((arch) => {
-      const f = customProject && !current ? files.find((f) => f.arch === arch) : null
-      const label = arch === 'x64' ? 'x64' : 'ARM64'
-      return (
-        '<div class="assetPair"><label>Windows ' +
-        label +
-        '<input autocomplete="off" type="text" inputmode="url" aria-label="Ссылка ' +
-        label +
-        '" id="url-' +
-        arch +
-        '" placeholder="https://github.com/…" value="' +
-        (f ? xml(f.url) : '') +
-        '"></label><label>Размер, МБ<input type="text" inputmode="decimal" aria-label="Размер ' +
-        label +
-        '" id="mb-' +
-        arch +
-        '" placeholder="—" value="' +
-        (f && f.size ? f.size / 1e6 : '') +
-        '"></label></div>'
-      )
-    })
-    .join('')
+  const prior = !current ? files : []
   show(
-    'Свой релиз для Windows',
-    '<form id="fileForm"><p>Скопируй прямую ссылку на EXE, MSI или ZIP из GitHub Releases. Достаточно одного файла. Размер можно пропустить.</p>' +
-      fields +
-      '<div class="notice">Обе ссылки должны вести на файлы одного релиза. Укажи архитектуру сам. Конструктор не скачивает и не проверяет содержимое файлов.</div><div role="alert" id="issue"></div><div class="between">' +
-      (customProject
-        ? '<button type="button" class="subtle" id="demo">Вернуть PowerToys</button>'
-        : '<button type="button" class="subtle" id="back">Отмена</button>') +
-      '<button type="submit" class="solid">Применить</button></div></form>',
+    t('Ссылки на файлы', 'Direct links'),
+    '<form id="fileForm"><p>' +
+      t(
+        'Вставь прямые ссылки из одного релиза GitHub. Размер можно пропустить.',
+        'Paste direct download links from the same GitHub release. Size is optional.',
+      ) +
+      '</p><div id="manualList"></div><button id="addLink" class="subtle" type="button">' +
+      t('+ Добавить ссылку', '+ Add link') +
+      '</button><div class="notice">' +
+      t(
+        'Платформу и архитектуру определяем по имени файла. Проверь их перед экспортом. В этом режиме кнопки обновляются вручную.',
+        'Platform and CPU come from the filename. Check them before export. This mode creates static buttons.',
+      ) +
+      '</div><div role="alert" id="issue"></div><div class="between"><button type="button" class="subtle" id="back">Отмена</button><button type="submit" class="solid">Применить</button></div></form>',
   )
-  if (customProject) $('demo').onclick = () => loadDemo()
-  else $('back').onclick = () => $('dialog').close()
-  $('url-x64').focus()
+  const rows = []
+  function append(f) {
+    const i = rows.length
+    const wrap = document.createElement('div')
+    wrap.innerHTML =
+      '<div class="assetPair"><label>' +
+      t('Ссылка', 'URL') +
+      ' ' +
+      (i + 1) +
+      '<input autocomplete="off" type="text" inputmode="url" id="url-' +
+      i +
+      '" placeholder="https://github.com/…" value="' +
+      xml(f?.url || '') +
+      '"></label><label>Размер, МБ<input type="text" inputmode="decimal" id="mb-' +
+      i +
+      '" placeholder="—" value="' +
+      (f?.size ? f.size / 1e6 : '') +
+      '"></label></div><div class="targetFields"></div>'
+    $('manualList').append(wrap)
+    const input = $('url-' + i),
+      mb = $('mb-' + i),
+      host = wrap.lastChild
+    let read = () => ({})
+    input.oninput = () => {
+      host.replaceChildren()
+      try {
+        const item = parseAsset(input.value, '', i)
+        if (item) read = targetFields(host, item.asset, f?.url === input.value ? f : item.asset)
+      } catch {
+        /* Validate the complete URL on submit. */
+      }
+    }
+    input.oninput()
+    rows.push(() => {
+      const item = parseAsset(input.value, mb.value, i)
+      if (item) Object.assign(item.asset, read())
+      return item
+    })
+    $('addLink').hidden = rows.length >= 32
+    return input
+  }
+  if (prior.length) prior.forEach(append)
+  else append()
+  $('addLink').onclick = () => {
+    append().focus()
+    translate()
+  }
+  $('back').onclick = () => $('dialog').close()
+  translate()
+  $('url-0').focus()
   $('fileForm').onsubmit = (e) => {
     e.preventDefault()
     try {
-      const items = ['x64', 'arm64']
-        .map((a) => parseAsset($('url-' + a).value, $('mb-' + a).value, a))
-        .filter(Boolean)
+      const items = rows.map((read) => read()).filter(Boolean)
       if (!items.length) throw Error('Добавь хотя бы один файл.')
-      if (items.length === 2) {
-        if (items[0].rel !== items[1].rel) throw Error('Укажи файлы из одного репозитория и одного релиза.')
-        if (items[0].asset.name === items[1].asset.name)
-          throw Error('Для двух архитектур выбраны одинаковые файлы.')
-      }
+      if (items.some((item) => item.rel !== items[0].rel))
+        throw Error('Укажи файлы из одного репозитория и одного релиза.')
+      if (new Set(items.map((item) => item.asset.name)).size !== items.length)
+        throw Error('Для двух архитектур выбраны одинаковые файлы.')
+      const picked = items.map((x) => x.asset)
+      checkSelection(picked)
       cancelPending()
       status('')
-      switchProject({ ...items[0], files: items.map((x) => x.asset) })
+      switchProject({ ...items[0], files: picked })
     } catch (error) {
       const m = error.message,
         tail = m.split(' — ').pop()
@@ -502,6 +640,7 @@ function projectForm() {
     }
   }
 }
+
 $('project').onclick = projectForm
 function openFiles(list, confirm = false) {
   const title = customProject ? projectName : 'Microsoft PowerToys'
@@ -516,7 +655,7 @@ function openFiles(list, confirm = false) {
   body += list
     .map((f) => {
       const meta = [
-        archName(f),
+        targetName(f),
         f.format?.toUpperCase() || f.name.split('.').pop().toUpperCase(),
         scope(f, locale),
         f.size ? size(f) : '',
@@ -525,7 +664,7 @@ function openFiles(list, confirm = false) {
         .join(' · ')
       return (
         '<div class="fileRow">' +
-        icon('win', 20) +
+        icon(iconName(f.platform), 20) +
         '<div><code>' +
         xml(f.name) +
         '</code><small>' +
@@ -547,11 +686,15 @@ function openFiles(list, confirm = false) {
       '<p>В README кнопка ведёт прямо на файл. Чтобы скачать его с GitHub сейчас, нажми стрелку возле имени файла.</p>'
   else body += '<p>Стрелка скачивает настоящий файл с GitHub. Размеры указаны в десятичных мегабайтах.</p>'
   show(
-    confirm ? 'Куда ведёт кнопка' : list.length === 4 ? 'Установщики релиза' : 'Ссылки выбранных кнопок',
+    confirm
+      ? 'Куда ведёт кнопка'
+      : isDemo && list.length === 4
+        ? 'Установщики релиза'
+        : 'Ссылки выбранных кнопок',
     body,
   )
 }
-$('files').onclick = () => openFiles(files)
+$('files').onclick = () => openFiles(isDemo ? files : selected())
 $('targets').onclick = () => openFiles(selected())
 
 let locale = navigator.language.startsWith('ru') ? 'ru' : 'en'
@@ -563,6 +706,7 @@ const t = (ru, en) => (locale === 'ru' ? ru : en)
 const tr = (s) => (locale === 'en' ? dictionary[s] || s : s)
 function translate() {
   document.documentElement.lang = locale
+  $('submitRepo').textContent = pending ? t('Отмена', 'Cancel') : t('Найти релиз', 'Find release')
   $('language').textContent = locale === 'en' ? 'RU' : 'EN'
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) {
@@ -596,14 +740,14 @@ function translate() {
 function settings(links) {
   const s = state
   const c = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     repository: projectName,
     release: 'latest-stable',
     mode: s.mode,
     readme: 'README.md',
     language: s.lang,
     style: s.style,
-    primary: s.prefer === 'none' ? 'none' : links.some((f) => f.arch === s.prefer) ? s.prefer : links[0].arch,
+    primary: s.prefer,
     showSize: s.size,
     showVersion: s.version,
     showIcon: s.icon,
@@ -711,7 +855,7 @@ function install(download = false) {
   const rules = auto
     ? '<div class="ruleView">' +
       selected()
-        .map((f) => '<div>' + archName(f) + ' · <code>' + xml(f.pattern) + '</code></div>')
+        .map((f) => '<div>' + label(f) + ' · <code>' + xml(f.pattern) + '</code></div>')
         .join('') +
       '</div>'
     : ''
@@ -773,9 +917,12 @@ $('export').onclick = () => {
 $('install').onclick = () => install()
 $('language').onclick = () => {
   locale = locale === 'ru' ? 'en' : 'ru'
+  if (showingRelease) releaseStatus()
   render()
 }
+let showingRelease = false
 function status(text = '', bad = false, latest = '') {
+  showingRelease = false
   $('status').hidden = !text
   $('status').classList.toggle('warn', bad)
   $('status').textContent = text
@@ -795,6 +942,35 @@ function cancelPending() {
   $('submitRepo').textContent = t('Найти релиз', 'Find release')
   $('url').readOnly = false
 }
+function loadMulti(scroll = true) {
+  cancelPending()
+  $('url').value = ''
+  status()
+  const title = 'localsend/localsend'
+  const sampleFiles = analyze(title, multi)
+    .filter((r) => r.file && r.file.platform && !r.name.startsWith('LocalSend-CLI'))
+    .map((r) => r.file)
+  switchProject(
+    {
+      title,
+      files: sampleFiles,
+      release: multi,
+      rel: multi.html_url,
+      tag: multi.tag_name,
+      description: 'Share files with nearby devices over your local network.',
+      enabled: [
+        'windows-x64-exe',
+        'windows-arm64-zip',
+        'macos-generic-dmg',
+        'linux-x64-appimage',
+        'linux-arm64-deb',
+        'android-arm64-apk',
+      ],
+    },
+    scroll,
+  )
+}
+$('multi').onclick = () => loadMulti()
 function loadDemo() {
   cancelPending()
   $('url').value = ''
@@ -810,165 +986,165 @@ const reasons = {
   os: ['Другая ОС', 'Other OS'],
   arch: ['Другая архитектура', 'Other architecture'],
   conflict: ['Противоречивое имя', 'Conflicting name'],
-  unknown: ['Нужна архитектура', 'Confirm architecture'],
-  zip: ['Проверь содержимое ZIP', 'Check ZIP contents'],
+  unknown: ['Архитектура не указана', 'Unspecified architecture'],
+  zip: ['Укажи платформу', 'Choose platform'],
 }
 function askFiles(project, existing = false) {
   const rows = analyze(project.title, project.release)
-  const possible = rows.filter((x) => x.file)
-  if (!possible.length) throw new Failure('NO_SUPPORTED_ASSET', 'No candidates')
-  const names = ['x64', 'arm64']
-  let fields = ''
-  for (const arch of names) {
-    const candidates = possible.filter((x) => x.reason === 'unknown' || x.file.arch === arch)
-    const confirmed = candidates.filter((x) => !x.manual)
-    const before = existing ? files.find((f) => f.arch === arch) : null
-    const best = existing ? before : confirmed.length === 1 ? confirmed[0].file : null
-    if (!candidates.length) continue
-    fields +=
-      '<label class="picker">Windows ' +
-      archName({ arch }) +
-      '<select id="pick-' +
-      arch +
-      '"><option value="">' +
-      t('Не добавлять', 'Skip') +
-      '</option>' +
-      candidates
-        .map(
-          ({ file: f, reason }) =>
-            '<option value="' +
-            f.id +
-            '"' +
-            (best?.id === f.id ? ' selected' : '') +
-            '>' +
-            xml(f.name) +
-            (reason ? ' · ' + t(...reasons[reason]) : '') +
-            '</option>',
-        )
-        .join('') +
-      '</select></label>' +
-      '<label class="picker">' +
-      t('Правило следующего релиза', 'Next release rule') +
-      '<input autocomplete="off" id="rule-' +
-      arch +
-      '" spellcheck="false"></label>'
+  const possible = rows
+    .filter((r) => r.file)
+    .map((r) => r.file)
+    .sort((a, b) => Number(!a.platform) - Number(!b.platform) || order(a, b))
+  const duplicates = new Set(),
+    unique = new Map()
+  for (const f of possible) {
+    if (!f.platform) continue
+    const key = slot(f)
+    if (unique.has(key)) duplicates.add(key)
+    unique.set(key, f)
   }
-  const details = rows
-    .map(
-      ({ file: f, reason, name }) =>
-        '<li><code>' +
-        xml(name) +
-        '</code> · ' +
-        (reason
-          ? t(...reasons[reason])
-          : xml([archName(f), f.format, f.scope, f.kind, size(f)].join(' / '))) +
-        '</li>',
-    )
-    .join('')
-  const quick = possible.filter((x) => !x.reason)
+  for (const key of duplicates) unique.delete(key)
+  const excluded = rows.filter((r) => !r.file)
+  const initial = existing ? selected() : [...unique.values()].slice(0, 32)
   const groups = new Map()
-  for (const { file: f } of quick) {
-    const k = family(f)
-    if (!groups.has(k)) groups.set(k, [])
-    groups.get(k).push(f)
+  for (const f of possible.filter((f) => f.platform === 'windows' && f.scope !== 'file')) {
+    const key = family(f)
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(f)
   }
-  const pairs = [...groups.values()].filter((g) => g.length === 2 && new Set(g.map((f) => f.arch)).size === 2)
+  const pairs = [...groups.values()].filter((g) => g.length >= 2 && new Set(g.map(slot)).size === g.length)
   const presets = pairs
     .map(
       (g, i) =>
         '<button type="button" class="secondary" data-pair="' +
         i +
         '">' +
-        xml(
-          (g[0].scope === 'user'
-            ? t('Для себя', 'Per user')
-            : g[0].scope === 'machine'
-              ? t('Для всех на ПК', 'All users')
-              : g[0].name) +
-            ' · ' +
-            g[0].format.toUpperCase(),
-        ) +
+        (g[0].scope === 'user' ? t('Для себя', 'Per user') : t('Для всех на ПК', 'All users')) +
+        ' · ' +
+        formatName(g[0]) +
         '</button>',
     )
     .join('')
   show(
-    t('Выбор файлов', 'Choose files'),
+    t('Файлы и правила', 'Files and rules'),
     '<form id="rules"><p>' +
       xml(project.title) +
       ' · ' +
       xml(project.tag) +
+      '</p><p class="small">' +
+      t(
+        'Выбери один файл на каждое сочетание ОС, архитектуры и формата. Если архитектура неизвестна, её можно не выводить.',
+        'Pick one file per platform, architecture and format. Leave an unknown architecture unspecified to hide it on the button.',
+      ) +
       '</p><div class="presets">' +
       presets +
-      '</div>' +
-      fields +
-      '<p class="small">' +
-      t(
-        'Проверь продукт и тип установки. Для ZIP и неизвестной архитектуры подтверди соответствие сам. Токены правил',
-        'Check product and scope. Confirm ZIP contents and unknown architectures yourself. Rule tokens',
-      ) +
-      ' <code>{version}</code>, <code>{tag}</code>, <code>{arch}</code>.</p><details><summary>' +
-      t('Все файлы', 'All files') +
-      ' (' +
-      rows.length +
-      ')</summary><ul>' +
-      details +
-      '</ul></details><div role="alert" id="issue"></div><button class="solid" type="submit">' +
+      '<button type="button" class="subtle" id="clearPicks">' +
+      t('Снять все', 'Clear all') +
+      '</button></div>' +
+      '<div id="candidates"></div><p class="small">' +
+      t('В шаблонах имён можно использовать', 'Filename patterns support') +
+      ' <code>{version}</code>, <code>{tag}</code>, <code>{arch}</code>.</p>' +
+      (excluded.length
+        ? '<details><summary>' +
+          t('Пропущенные файлы', 'Skipped files') +
+          ' (' +
+          excluded.length +
+          ')</summary><ul>' +
+          excluded
+            .map((r) => '<li><code>' + xml(r.name) + '</code> · ' + t(...reasons[r.reason]) + '</li>')
+            .join('') +
+          '</ul></details>'
+        : '') +
+      '<div class="ruleActions"><div role="alert" id="issue"></div><button class="solid" type="submit">' +
       t('Применить', 'Apply') +
-      '</button></form>',
+      '</button></div></form>',
   )
-  function find(a) {
-    return possible.find((x) => String(x.file.id) === $('pick-' + a)?.value)?.file
-  }
-  for (const a of names) {
-    const pick = $('pick-' + a)
-    if (!pick) continue
-    pick.onchange = () => {
-      const r = $('rule-' + a),
-        f = find(a)
-      r.disabled = !f
-      r.value = f?.pattern || ''
+  let group
+  const fields = possible.map((f) => {
+    if (group !== f.platform || (!group && !$('candidates').childElementCount)) {
+      group = f.platform
+      const heading = document.createElement('h4')
+      heading.textContent = platforms[group] || t('Платформа не указана', 'Unspecified platform')
+      $('candidates').append(heading)
     }
-    pick.onchange()
-    if (existing && find(a))
-      $('rule-' + a).value = files.find((f) => f.arch === a)?.pattern || find(a).pattern
-  }
-  qa('[data-pair]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        for (const f of pairs[Number(b.dataset.pair)]) {
-          const pick = $('pick-' + f.arch)
-          pick.value = String(f.id)
-          pick.onchange()
-        }
-      }),
-  )
+    const before = existing && files.find((a) => a.id === f.id)
+    const row = document.createElement('div')
+    row.className = 'candidate'
+    const hint = duplicates.has(slot(f))
+      ? t('Выбери вариант', 'Choose a variant')
+      : !f.platform
+        ? t('Укажи ОС', 'Choose OS')
+        : ''
+    row.innerHTML =
+      '<label class="candidateName"><input type="checkbox" value="' +
+      f.id +
+      '"><span><code>' +
+      xml(f.name) +
+      '</code><small>' +
+      [
+        archName(f) || t('Архитектура не указана', 'Unspecified CPU'),
+        formatName(f),
+        scope(f, locale),
+        size(f),
+        hint,
+      ]
+        .filter(Boolean)
+        .join(' · ') +
+      '</small></span></label>' +
+      '<div class="targetFields"></div><details><summary>' +
+      t('Шаблон имени', 'Filename pattern') +
+      '</summary><label class="picker">' +
+      t('Правило следующего релиза', 'Next release rule') +
+      '<input autocomplete="off" type="text" spellcheck="false" value="' +
+      xml(before?.pattern || f.pattern) +
+      '"></label></details>'
+    $('candidates').append(row)
+    const check = row.querySelector('input'),
+      input = row.querySelector('.picker input')
+    check.checked = initial.some((a) => a.id === f.id)
+    const read =
+      !f.platform || f.arch === 'generic'
+        ? targetFields(row.querySelector('.targetFields'), f, before || f)
+        : () => ({})
+    return { f, check, value: () => ({ ...f, ...read(), pattern: input.value.trim() }) }
+  })
+  $('clearPicks').onclick = () => fields.forEach((a) => (a.check.checked = false))
+  for (const b of qa('[data-pair]'))
+    b.onclick = () => {
+      const chosen = pairs[Number(b.dataset.pair)]
+      for (const a of fields)
+        if (chosen.some((f) => slot(f) === slot(a.f))) a.check.checked = chosen.includes(a.f)
+    }
   $('rules').onsubmit = (e) => {
     e.preventDefault()
-    const chosen = names
-      .filter((a) => find(a))
-      .map((a) => ({ ...find(a), arch: a, pattern: $('rule-' + a).value.trim() }))
-    const issue = $('issue')
-    if (!chosen.length || new Set(chosen.map((f) => f.id)).size !== chosen.length) {
-      issue.textContent = t('Выбери разные файлы.', 'Choose distinct files.')
-      return
+    try {
+      const chosen = fields.filter((a) => a.check.checked).map((a) => a.value())
+      checkSelection(chosen)
+      for (const f of chosen) {
+        if (!matches(f, project.tag, f.name))
+          throw Error(t('Шаблон не совпал с файлом ', 'Rule did not match ') + f.name)
+      }
+      // Retain unchecked variants in the sidebar for quick changes.
+      const catalog = new Map(unique)
+      // Only a manually approved alternative can replace a duplicate target.
+      if (existing) for (const f of files) catalog.set(slot(f), f)
+      const activeIds = new Set(chosen.map((f) => f.id))
+      for (const [k, f] of catalog) if (activeIds.has(f.id)) catalog.delete(k)
+      for (const f of chosen) catalog.set(slot(f), f)
+      start({ ...project, files: [...catalog.values()], enabled: chosen.map(slot) }, existing)
+    } catch (error) {
+      $('issue').textContent = error.message
     }
-    if (new Set(chosen.map((f) => [f.kind, f.format, f.scope].join('/'))).size > 1) {
-      issue.textContent = t(
-        'Выбери один формат, тип и область установки.',
-        'Select one format, type and scope.',
-      )
-      return
-    }
-    if (chosen.some((f) => !matches(f, project.tag, f.name))) {
-      issue.textContent = t('Правило не совпало с файлом.', 'Rule does not match the file.')
-      return
-    }
-    start({ ...project, files: chosen })
   }
 }
-function start(project) {
-  switchProject(project)
-  const { historical, title, tag, previous } = project
+
+function start(project, existing = false) {
+  switchProject(project, true, existing)
+  if (project.release === multi) status()
+  else releaseStatus()
+}
+function releaseStatus() {
+  const title = projectName
   const msg = historical
     ? t('Выбран тег для ручного экспорта.', 'Tag selected for static export.')
     : t('Релиз загружен', 'Release loaded')
@@ -982,6 +1158,7 @@ function start(project) {
     false,
     historical ? title : '',
   )
+  showingRelease = true
 }
 $('selectFiles').onclick = () =>
   askFiles(
@@ -1008,10 +1185,7 @@ function errorText(e) {
       'Нет доступного релиза. Тег без публикации не подходит.',
       'No published release found. A tag alone is not a release.',
     ],
-    NO_SUPPORTED_ASSET: [
-      'Подходящих файлов Windows нет. Используй ручные ссылки.',
-      'No supported Windows assets. Try manual links.',
-    ],
+    NO_SUPPORTED_ASSET: ['Не нашёл поддерживаемых файлов в релизе.', 'No supported files in this release.'],
     RATE_LIMIT: ['Лимит GitHub API. Повтори позже. ', 'GitHub API limit. Try again later. '],
     NETWORK: [
       'Нет полного ответа GitHub. Проверь сеть и повтори.',
@@ -1059,23 +1233,17 @@ $('search').onsubmit = async (e) => {
       previous: history,
     }
     const picked = rows
-      .filter((x) => x.file && !x.reason)
-      .map((x) => x.file)
-      .sort((a, b) => b.arch.localeCompare(a.arch))
+      .filter((r) => r.file?.platform)
+      .map((r) => r.file)
+      .sort(order)
     if (
       ask.repo.toLowerCase() !== title.toLowerCase() ||
       !picked.length ||
-      new Set(picked.map((f) => f.arch)).size !== picked.length ||
-      new Set(picked.map((f) => family(f))).size !== 1
+      picked.length > 32 ||
+      rows.some((r) => r.file && !r.file.platform) ||
+      new Set(picked.map(slot)).size !== picked.length
     ) {
-      status(
-        title +
-          ' · ' +
-          t(
-            'Требуется выбор файлов. До подтверждения открыт прежний проект.',
-            'Confirm files to switch from the current project.',
-          ),
-      )
+      status(title + ' · ' + t('Подтверди выбор файлов.', 'Review the release files.'))
       askFiles(project)
     } else start({ ...project, files: picked })
   } catch (err) {
@@ -1095,11 +1263,11 @@ $('help').onclick = () =>
   show(
     t('Как это работает', 'How it works'),
     t(
-      '<p>1. Вставь ссылку на публичный проект GitHub. Конструктор читает только метаданные релизов. Если подходят несколько файлов, выбери нужные и проверь шаблон.</p><p>2. Выбери стиль. Для Custom поддерживается свой PNG до 256 КиБ и 1024 × 1024.</p><p>3. Скачай архив и следуй INSTALL.md. Кнопки ведут прямо на GitHub. Отметка о размере не гарантирует безопасность файла.</p>',
-      '<p>1. Enter a public GitHub repository. Only release metadata is read. Review ambiguous files and patterns before use.</p><p>2. Choose a style. Custom accepts a PNG up to 256 KiB and 1024 × 1024.</p><p>3. Download the kit and follow INSTALL.md. Buttons point directly to GitHub. File size does not establish safety.</p>',
+      '<p>1. Вставь ссылку на публичный проект GitHub. Конструктор читает только метаданные релизов. Выбери платформы и форматы. Если архитектура не указана, уточни её в разделе «Файлы и правила» или оставь только название платформы.</p><p>2. Выбери стиль. Для Custom поддерживается свой PNG до 256 КиБ и 1024 × 1024.</p><p>3. Скачай архив и следуй INSTALL.md. Кнопки ведут прямо на GitHub. Отметка о размере не гарантирует безопасность файла.</p>',
+      '<p>1. Enter a public GitHub repository. Only release metadata is read. Choose platforms and formats. For unspecified architectures, use Files and rules to set one or keep just the platform name.</p><p>2. Choose a style. Custom accepts a PNG up to 256 KiB and 1024 × 1024.</p><p>3. Download the kit and follow INSTALL.md. Buttons point directly to GitHub. File size does not establish safety.</p>',
     ) +
       '<p><a href="https://github.com/cuk3/WhereIsMyEXE#installation" target="_blank" rel="noopener">GitHub · WhereIsMyEXE ↗</a></p>' +
       '<p>© 2026 <a href="https://github.com/cuk3" target="_blank" rel="noopener">cuk3</a> · ' +
       '<a href="https://github.com/cuk3/WhereIsMyEXE/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a></p>',
   )
-render()
+loadMulti(false)

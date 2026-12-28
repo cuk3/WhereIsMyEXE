@@ -1,7 +1,9 @@
-export type Arch = 'x64' | 'arm64'
+import { aliases, inspectName, slot, type Arch, type Format, type Platform } from './targets.ts'
+export * from './targets.ts'
 export type Rule = {
+  platform?: Platform
   arch: Arch
-  format: 'exe' | 'msi' | 'zip'
+  format: Format
   kind: 'installer' | 'portable' | 'archive'
   scope: 'user' | 'machine' | 'file'
   pattern: string
@@ -102,12 +104,8 @@ export function infer(name: string, tag: string) {
   }
   return name
 }
-const alias: Record<Arch, string[]> = {
-  x64: ['x64', 'amd64', 'x86_64', 'x86-64', 'win64', '64-bit'],
-  arm64: ['arm64', 'aarch64'],
-}
 export function matches(rule: Rule, tag: string, name: string) {
-  return alias[rule.arch].some((arch) => {
+  return aliases[rule.arch].some((arch) => {
     const rendered = rule.pattern.replace(/\{(tag|version|arch)\}/g, (_, key) =>
       key === 'tag' ? tag : key === 'arch' ? arch : version(tag),
     )
@@ -130,37 +128,13 @@ export function analyze(repo: string, r: Release): Result[] {
     )
       return skip('upload')
     if (!belongs(repo, r.tag_name, a)) return skip('url')
-    if (!/\.(exe|msi|zip)$/.test(n)) return skip('format')
-    const parts = n.replace(/x86[_-]64/g, 'x64').split(/[^a-z0-9]+/)
-    if (
-      parts.some((t) =>
-        /^(source|src|sources|debug|symbols?|pdbs?|policy|grouppolicy\w*|checksum\w*|sha\d+|signature|update|updater|delta|checksums|sdk|uninstall\w*|unins\d+|patch|headers|sbom|tools|drivers?|resources|locales?|langpacks?|updates?)$/.test(
-          t,
-        ),
-      )
-    )
-      return skip('aux')
-    if (
-      parts.some((t) =>
-        /^(osx|darwin|linux\w*|mac|macos\w*|android|ios|ubuntu|freebsd|debian|musl|gnu)$/.test(t),
-      )
-    )
-      return skip('os')
-    if (
-      /(?:^|[^a-z0-9])32[-_]bit(?:$|[^a-z0-9])/.test(n) ||
-      parts.some((t) => /^(ia32|i[3-6]86|x86|win32|arm32|armv[5-8]\w*|arm|riscv\w*|ppc\w*)$/.test(t))
-    )
-      return skip('arch')
-    const x =
-      /(?:^|[^a-z0-9])(?:win(?:dows)?[-_.]?)?(?:x64|x86[_-]64|amd64|win64|64-bit)(?:$|[^a-z0-9])/.test(n)
-    const arm = /(?:^|[^a-z0-9])(?:win(?:dows)?[-_.]?)?(?:arm64|aarch64)(?:$|[^a-z0-9])/.test(n)
-    if (x && arm) return skip('conflict')
-    const fmt = n.split('.').pop() as Rule['format']
-    const win =
-      fmt !== 'zip' ||
-      parts.some((t) => /^(win|win64|windows|winx64|winarm64|windowsx64|windowsarm64)$/.test(t))
-    const user = /usersetup|per[-_.]?user|(?:^|[-_.])user(?:[-_.]|$)/.test(n)
+    const detected = inspectName(n)
+    if (!detected.format) return skip(detected.reason!)
+    const { platform, arch, format, archive } = detected
+    const user =
+      (!platform || platform === 'windows') && /usersetup|per[-_.]?user|(?:^|[-_.])user(?:[-_.]|$)/.test(n)
     const machine =
+      (!platform || platform === 'windows') &&
       /machinesetup|machine[-_.]?wide|all[-_.]?users?|systemsetup|(?:^|[-_.])(system|machine)(?:[-_.]|$)/.test(
         n,
       )
@@ -168,18 +142,19 @@ export function analyze(repo: string, r: Release): Result[] {
     const scope = user ? 'user' : machine || /^powerToysSetup-/i.test(name) ? 'machine' : 'file'
     const portable = /portable|\.7z\.exe$/.test(n)
     const file: Picked = {
-      arch: arm ? 'arm64' : 'x64',
-      format: fmt,
+      platform,
+      arch,
+      format,
       scope,
-      kind: portable ? 'portable' : fmt === 'zip' ? 'archive' : 'installer',
+      kind: portable ? 'portable' : archive ? 'archive' : 'installer',
       pattern: infer(name, r.tag_name),
       name,
       url: a.browser_download_url,
       id: a.id,
       size: a.size,
     }
-    if (!x && !arm) return { ...skip('unknown'), manual: true, file }
-    if (!win) return { ...skip('zip'), manual: true, file }
+    if (!platform) return { ...skip('zip'), manual: true, file }
+    if (arch === 'generic') return { ...skip('unknown'), manual: true, file }
     return { name, file }
   })
 }
@@ -192,25 +167,28 @@ export function resolve(repo: string, buttons: Rule[], r: Release): Picked[] {
     if (hits.length !== 1)
       fail(
         hits.length ? 'AMBIGUOUS' : 'MISSING_ASSET',
-        b.arch + ' · ' + b.pattern + ' · matches: ' + hits.length,
+        slot(b) + ' · ' + b.pattern + ' · matches: ' + hits.length,
       )
-    const { file: f, reason } = hits[0]
+    const { file: f } = hits[0]
     if (
       !f ||
       used.has(f.id) ||
-      (reason !== 'unknown' && f.arch !== b.arch) ||
+      (f.platform && f.platform !== (b.platform || 'windows')) ||
+      (f.arch !== 'generic' && f.arch !== b.arch) ||
       b.format !== f.format ||
       b.scope !== f.scope ||
       b.kind !== f.kind
     )
-      fail('AMBIGUOUS', 'Review rule for ' + b.arch)
+      fail('AMBIGUOUS', 'Review rule for ' + slot(b))
     used.add(f.id)
-    return { ...f, ...b }
+    const picked = { ...f, ...b }
+    if (!b.platform) delete picked.platform
+    return picked
   })
 }
 export function ruleFor(f: Picked): Rule {
   const { arch, format, kind, scope, pattern } = f
-  return { arch, format, kind, scope, pattern }
+  return { ...(f.platform ? { platform: f.platform } : {}), arch, format, kind, scope, pattern }
 }
 export const isVersioned = (s: string) => /\{(version|tag)\}/.test(s)
 export function family(f: Picked) {

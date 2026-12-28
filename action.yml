@@ -1,5 +1,5 @@
 name: WhereIsMyEXE
-description: Keep the Windows download buttons in your README in sync with GitHub Releases.
+description: Sync selected Windows, macOS, Linux, Android and iOS download buttons in your README with GitHub Releases.
 author: cuk3
 inputs:
   token:

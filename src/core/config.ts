@@ -1,10 +1,10 @@
-import { fail, repository, safeText, type Rule } from './release.ts'
+import { slot, supports, fail, repository, safeText, type Rule } from './release.ts'
 export const CFG = '.github/whereismyexe.json',
   PNG = '.github/whereismyexe-icon.png',
   README = 'README.md'
 export const styles = ['native', 'fluent', 'minimal', 'retro', 'terminal', 'custom'] as const
 export type Settings = {
-  schemaVersion: 1
+  schemaVersion: 1 | 2
   repository: string
   release: 'latest-stable'
   mode: 'commit' | 'pr'
@@ -58,23 +58,28 @@ export function config(c: any, repo: string, mode?: string): Settings {
     ['custom'],
   )
   valid(
-    c.schemaVersion === 1 && c.readme === README && c.release === 'latest-stable',
+    [1, 2].includes(c.schemaVersion) && c.readme === README && c.release === 'latest-stable',
     'schemaVersion/readme/release',
   )
   valid(c.repository === repo && repository(repo).repo === repo, 'repository')
   valid(['pr', 'commit'].includes(c.mode) && (!mode || mode === c.mode), 'mode')
   valid(styles.includes(c.style) && ['en', 'ru'].includes(c.language), 'style/language')
   for (const k of ['showSize', 'showIcon', 'showVersion']) valid(typeof c[k] === 'boolean', k)
-  valid(Array.isArray(c.buttons) && int(c.buttons.length, 1, 2), 'buttons')
+  const multi = c.schemaVersion === 2
+  valid(Array.isArray(c.buttons) && int(c.buttons.length, 1, multi ? 32 : 2), 'buttons')
   const seen = new Set<string>()
   for (const b of c.buttons) {
-    keys(b, ['arch', 'format', 'kind', 'scope', 'pattern'])
-    valid(['x64', 'arm64'].includes(b.arch) && !seen.has(b.arch), 'arch')
-    seen.add(b.arch)
+    keys(b, ['arch', 'format', 'kind', 'scope', 'pattern', ...(multi ? ['platform'] : [])])
     valid(
-      ['exe', 'zip', 'msi'].includes(b.format) &&
-        ['installer', 'portable', 'archive'].includes(b.kind) &&
-        ['file', 'user', 'machine'].includes(b.scope),
+      multi
+        ? typeof b.platform === 'string' && supports(b.platform, b.arch, b.format)
+        : ['x64', 'arm64'].includes(b.arch) && ['exe', 'zip', 'msi'].includes(b.format),
+      'platform/arch/format',
+    )
+    valid(!seen.has(slot(b)), 'duplicate button')
+    seen.add(slot(b))
+    valid(
+      ['installer', 'portable', 'archive'].includes(b.kind) && ['file', 'user', 'machine'].includes(b.scope),
       'file attributes',
     )
     valid(
@@ -85,7 +90,11 @@ export function config(c: any, repo: string, mode?: string): Settings {
       'pattern',
     )
   }
-  valid(new Set(c.buttons.map((b: Rule) => [b.kind, b.format, b.scope].join('/'))).size === 1, 'file family')
+  if (!multi)
+    valid(
+      new Set(c.buttons.map((b: Rule) => [b.kind, b.format, b.scope].join('/'))).size === 1,
+      'file family',
+    )
   valid(c.primary === 'none' || seen.has(c.primary), 'primary')
   valid(c.style === 'custom' || !Object.hasOwn(c, 'custom'), 'custom')
   if (c.style === 'custom') {

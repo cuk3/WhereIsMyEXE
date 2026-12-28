@@ -1,4 +1,8 @@
 export const paths = {
+  macos: 'M6 4h12q2 0 2 2v10H4V6q0-2 2-2ZM4 16l-2 3q0 1 1 1h18q1 0 1-1l-2-3M10 16v1h4v-1',
+  linux: 'M6.5 18C4 15 7 12 7 9V7a5 5 0 0 1 10 0v2c0 3 3 6 .5 9M9 7h.15M15 7h.15M10 9l2 1 2-1M8 13q-2 6 4 6t4-6M7 17l-4 3 6 1 1-2M17 17l4 3-6 1-1-2',
+  android: 'M3 17q0-10 9-10t9 10ZM8 8 5 3M16 8l3-5M8 13h.1M16 13h.1M6 20h12',
+  ios:'M8 2h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3V5q0-3 3-3ZM10 5h4M10 19h4',
   sliders: 'M3 6h4m4 0h10M3 18h10m4 0h4M7 4h4v4H7zM13 16h4v4h-4z',
   compare: 'M3 4h7v16H3zM14 4h7v16h-7z',
   upload: 'M4 16v4h16v-4M12 16V4M6 10l6-6 6 6',
