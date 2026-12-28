@@ -1,0 +1,93 @@
+{
+  "tag_name": "33.0.3",
+  "id": 454125426,
+  "html_url": "https://github.com/obsproject/obs-studio/releases/tag/33.0.3",
+  "prerelease": false,
+  "draft": false,
+  "assets": [
+    {
+      "name": "OBS-Studio-33.0.3-macOS-Apple-dSYMs.tar.xz",
+      "size": 39300540,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-macOS-Apple-dSYMs.tar.xz",
+      "state": "uploaded",
+      "id": 777522632
+    },
+    {
+      "name": "OBS-Studio-33.0.3-macOS-Apple.dmg",
+      "size": 209590030,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-macOS-Apple.dmg",
+      "state": "uploaded",
+      "id": 777522637
+    },
+    {
+      "name": "OBS-Studio-33.0.3-macOS-Intel-dSYMs.tar.xz",
+      "size": 39998308,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-macOS-Intel-dSYMs.tar.xz",
+      "state": "uploaded",
+      "id": 777522626
+    },
+    {
+      "name": "OBS-Studio-33.0.3-macOS-Intel.dmg",
+      "size": 221815078,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-macOS-Intel.dmg",
+      "state": "uploaded",
+      "id": 777522620
+    },
+    {
+      "name": "OBS-Studio-33.0.3-Sources.tar.gz",
+      "size": 16727001,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Sources.tar.gz",
+      "state": "uploaded",
+      "id": 777522633
+    },
+    {
+      "name": "OBS-Studio-33.0.3-Ubuntu-26.04-x86_64-dbsym.ddeb",
+      "size": 382256580,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Ubuntu-26.04-x86_64-dbsym.ddeb",
+      "state": "uploaded",
+      "id": 777522628
+    },
+    {
+      "name": "OBS-Studio-33.0.3-Ubuntu-26.04-x86_64.deb",
+      "size": 159285850,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Ubuntu-26.04-x86_64.deb",
+      "state": "uploaded",
+      "id": 777522629
+    },
+    {
+      "name": "OBS-Studio-33.0.3-Windows-arm64-PDBs.zip",
+      "size": 59936488,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-arm64-PDBs.zip",
+      "state": "uploaded",
+      "id": 777522635
+    },
+    {
+      "name": "OBS-Studio-33.0.3-Windows-arm64.zip",
+      "size": 210119591,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-arm64.zip",
+      "state": "uploaded",
+      "id": 777522631
+    },
+    {
+      "name": "OBS-Studio-33.0.3-Windows-x64-Installer.exe",
+      "size": 193809816,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-Installer.exe",
+      "state": "uploaded",
+      "id": 777522636
+    },
+    {
+      "name": "OBS-Studio-33.0.3-Windows-x64-PDBs.zip",
+      "size": 64725662,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-PDBs.zip",
+      "state": "uploaded",
+      "id": 777522634
+    },
+    {
+      "name": "OBS-Studio-33.0.3-Windows-x64.zip",
+      "size": 235774237,
+      "browser_download_url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64.zip",
+      "state": "uploaded",
+      "id": 777522627
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "tag_name": "v22.5.0",
+  "id": 459772735,
+  "html_url": "https://github.com/ShareX/ShareX/releases/tag/v22.5.0",
+  "prerelease": false,
+  "draft": false,
+  "assets": [
+    {
+      "name": "ShareX-22.5.0-portable-x64.zip",
+      "size": 232582994,
+      "browser_download_url": "https://github.com/ShareX/ShareX/releases/download/v22.5.0/ShareX-22.5.0-portable-x64.zip",
+      "state": "uploaded",
+      "id": 797182619
+    },
+    {
+      "name": "ShareX-22.5.0-setup-x64.exe",
+      "size": 168213936,
+      "browser_download_url": "https://github.com/ShareX/ShareX/releases/download/v22.5.0/ShareX-22.5.0-setup-x64.exe",
+      "state": "uploaded",
+      "id": 797182616
+    }
+  ]
+}

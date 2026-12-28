@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "repository": "microsoft/PowerToys",
+  "release": "latest-stable",
+  "mode": "commit",
+  "readme": "README.md",
+  "language": "en",
+  "style": "native",
+  "primary": "x64",
+  "showSize": true,
+  "showVersion": true,
+  "showIcon": true,
+  "buttons": [
+    {
+      "arch": "x64",
+      "format": "exe",
+      "kind": "installer",
+      "scope": "user",
+      "pattern": "PowerToysUserSetup-{version}.0-x64.exe"
+    },
+    {
+      "arch": "arm64",
+      "format": "exe",
+      "kind": "installer",
+      "scope": "user",
+      "pattern": "PowerToysUserSetup-{version}.0-arm64.exe"
+    }
+  ]
+}

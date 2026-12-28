@@ -1,0 +1,230 @@
+.import {
+  padding: 14px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+}
+#search,
+.searchBox,
+.presets,
+.demoArt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.searchBox {
+  flex: 1;
+  background: #f6f7fa;
+  border: 1px solid #dfe1ea;
+  border-radius: 10px;
+  padding: 0 12px;
+  color: #565c6c;
+  min-width: 0;
+}
+.searchBox:focus-within {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 2px var(--tint);
+}
+#url {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  height: 42px;
+  width: 50px;
+  color: #141624;
+}
+#example,
+#install,
+#selectFiles {
+  color: var(--violet);
+  font-weight: 600;
+}
+#demoStamp {
+  font:
+    600 11px/1.5 Consolas,
+    monospace;
+  letter-spacing: 1px;
+  color: #697182;
+  margin-bottom: 8px;
+}
+#selectFiles {
+  margin: 0 0 12px;
+}
+#status {
+  padding: 12px 4px 0;
+  color: #23614b;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#status button {
+  margin-left: 8px;
+  text-decoration: underline;
+}
+.modeText {
+  font-size: 13px;
+  color: #565e71;
+  margin: 12px 0 7px;
+  line-height: 1.55;
+}
+.warn,
+#status.warn {
+  color: #995009;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.demoArt {
+  background: linear-gradient(120deg, #0f2341, #284a8b 56%, #006d8c);
+  justify-content: center;
+  min-height: 144px;
+  margin: 0 auto 22px;
+  gap: 24px;
+  color: white;
+  font:
+    600 18px Consolas,
+    monospace;
+  letter-spacing: 0.3px;
+  border-radius: 10px;
+}
+.markup .desc,
+.markup h3,
+.info,
+#issue,
+.kit,
+.ruleView,
+#rules {
+  overflow-wrap: anywhere;
+}
+.kit,
+.ruleView {
+  border: 1px solid var(--line);
+  background: #f6f7fa;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 14px 0;
+  font-size: 13px;
+}
+.picker {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0;
+}
+.picker input,
+.picker select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid #d3d5df;
+  border-radius: 8px;
+  padding: 10px;
+  background: white;
+  font:
+    14px 'Segoe UI',
+    sans-serif;
+}
+.picker input:disabled {
+  background: #f6f7fa;
+}
+.presets {
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.presets button {
+  height: auto;
+  min-height: 36px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#rules details {
+  margin: 14px 0;
+  font-size: 14px;
+}
+#rules li {
+  margin: 6px 0;
+}
+#rules ul {
+  padding-left: 19px;
+}
+#rules summary {
+  cursor: pointer;
+  color: var(--violet);
+}
+#project {
+  max-width: 48%;
+}
+.bar .row {
+  gap: 14px;
+}
+#language {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--violet);
+}
+@media (max-width: 700px) {
+  .import {
+    padding: 10px;
+  }
+  .searchBox {
+    gap: 6px;
+    padding: 0 9px;
+  }
+  #search {
+    gap: 7px;
+  }
+  #submitRepo {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  #url {
+    font-size: 13px;
+  }
+  .demoArt {
+    font-size: 14px;
+    min-height: 95px;
+    gap: 10px;
+  }
+  .bar .row {
+    gap: 7px;
+  }
+  #example {
+    font-size: 0;
+  }
+  #example:after {
+    font-size: 12px;
+    content: 'Demo';
+  }
+}
+@media (max-width: 565px) {
+  html[lang='en'] .head .solid:after {
+    content: 'Export';
+  }
+  #help {
+    font-size: 0;
+    gap: 0;
+  }
+  #help svg {
+    width: 22px;
+    height: 22px;
+  }
+  .toolbar nav {
+    gap: 9px;
+  }
+}
+@media (max-width: 380px) {
+  .modes button {
+    padding: 0 5px;
+  }
+  #submitRepo {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  #example {
+    display: none;
+  }
+  .head h1 {
+    font-size: 18px;
+  }
+}

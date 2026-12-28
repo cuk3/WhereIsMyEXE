@@ -1,0 +1,205 @@
+{
+  "tag_name": "v8.9.9.1",
+  "id": 442377957,
+  "html_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/tag/v8.9.9.1",
+  "prerelease": false,
+  "draft": false,
+  "assets": [
+    {
+      "name": "npp.8.9.9.1.checksums.sha256",
+      "size": 1271,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.checksums.sha256",
+      "state": "uploaded",
+      "id": 737585118
+    },
+    {
+      "name": "npp.8.9.9.1.checksums.sha256.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.checksums.sha256.sig",
+      "state": "uploaded",
+      "id": 737585148
+    },
+    {
+      "name": "npp.8.9.9.1.Installer.arm64.exe",
+      "size": 6717024,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.arm64.exe",
+      "state": "uploaded",
+      "id": 737585155
+    },
+    {
+      "name": "npp.8.9.9.1.Installer.arm64.exe.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.arm64.exe.sig",
+      "state": "uploaded",
+      "id": 737585241
+    },
+    {
+      "name": "npp.8.9.9.1.Installer.exe",
+      "size": 6897152,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.exe",
+      "state": "uploaded",
+      "id": 737585252
+    },
+    {
+      "name": "npp.8.9.9.1.Installer.exe.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.exe.sig",
+      "state": "uploaded",
+      "id": 737585334
+    },
+    {
+      "name": "npp.8.9.9.1.Installer.x64.exe",
+      "size": 7048536,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.x64.exe",
+      "state": "uploaded",
+      "id": 737585339
+    },
+    {
+      "name": "npp.8.9.9.1.Installer.x64.exe.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.x64.exe.sig",
+      "state": "uploaded",
+      "id": 737585404
+    },
+    {
+      "name": "npp.8.9.9.1.Installer.x64.msi",
+      "size": 7933952,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.x64.msi",
+      "state": "uploaded",
+      "id": 737585416
+    },
+    {
+      "name": "npp.8.9.9.1.Installer.x64.msi.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.x64.msi.sig",
+      "state": "uploaded",
+      "id": 737585572
+    },
+    {
+      "name": "npp.8.9.9.1.portable.7z",
+      "size": 5896430,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.7z",
+      "state": "uploaded",
+      "id": 737585584
+    },
+    {
+      "name": "npp.8.9.9.1.portable.7z.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.7z.sig",
+      "state": "uploaded",
+      "id": 737585693
+    },
+    {
+      "name": "npp.8.9.9.1.portable.arm64.7z",
+      "size": 5859127,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.arm64.7z",
+      "state": "uploaded",
+      "id": 737585719
+    },
+    {
+      "name": "npp.8.9.9.1.portable.arm64.7z.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.arm64.7z.sig",
+      "state": "uploaded",
+      "id": 737585823
+    },
+    {
+      "name": "npp.8.9.9.1.portable.arm64.zip",
+      "size": 8211882,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.arm64.zip",
+      "state": "uploaded",
+      "id": 737585840
+    },
+    {
+      "name": "npp.8.9.9.1.portable.arm64.zip.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.arm64.zip.sig",
+      "state": "uploaded",
+      "id": 737585980
+    },
+    {
+      "name": "npp.8.9.9.1.portable.minimalist.7z",
+      "size": 3870783,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.minimalist.7z",
+      "state": "uploaded",
+      "id": 737586009
+    },
+    {
+      "name": "npp.8.9.9.1.portable.minimalist.7z.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.minimalist.7z.sig",
+      "state": "uploaded",
+      "id": 737586067
+    },
+    {
+      "name": "npp.8.9.9.1.portable.minimalist.arm64.7z",
+      "size": 3883478,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.minimalist.arm64.7z",
+      "state": "uploaded",
+      "id": 737586081
+    },
+    {
+      "name": "npp.8.9.9.1.portable.minimalist.arm64.7z.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.minimalist.arm64.7z.sig",
+      "state": "uploaded",
+      "id": 737586141
+    },
+    {
+      "name": "npp.8.9.9.1.portable.minimalist.x64.7z",
+      "size": 4089162,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.minimalist.x64.7z",
+      "state": "uploaded",
+      "id": 737586157
+    },
+    {
+      "name": "npp.8.9.9.1.portable.minimalist.x64.7z.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.minimalist.x64.7z.sig",
+      "state": "uploaded",
+      "id": 737586242
+    },
+    {
+      "name": "npp.8.9.9.1.portable.x64.7z",
+      "size": 6167878,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.x64.7z",
+      "state": "uploaded",
+      "id": 737586260
+    },
+    {
+      "name": "npp.8.9.9.1.portable.x64.7z.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.x64.7z.sig",
+      "state": "uploaded",
+      "id": 737586346
+    },
+    {
+      "name": "npp.8.9.9.1.portable.x64.zip",
+      "size": 8369720,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.x64.zip",
+      "state": "uploaded",
+      "id": 737586358
+    },
+    {
+      "name": "npp.8.9.9.1.portable.x64.zip.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.x64.zip.sig",
+      "state": "uploaded",
+      "id": 737586471
+    },
+    {
+      "name": "npp.8.9.9.1.portable.zip",
+      "size": 7937849,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.zip",
+      "state": "uploaded",
+      "id": 737586507
+    },
+    {
+      "name": "npp.8.9.9.1.portable.zip.sig",
+      "size": 594,
+      "browser_download_url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.zip.sig",
+      "state": "uploaded",
+      "id": 737586615
+    }
+  ]
+}

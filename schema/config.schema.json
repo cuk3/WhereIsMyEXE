@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WhereIsMyEXE v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9-]{1,39}/[a-zA-Z0-9_.-]{1,100}$"
+    },
+    "release": {
+      "const": "latest-stable"
+    },
+    "mode": {
+      "enum": [
+        "commit",
+        "pr"
+      ]
+    },
+    "readme": {
+      "const": "README.md"
+    },
+    "language": {
+      "enum": [
+        "en",
+        "ru"
+      ]
+    },
+    "style": {
+      "enum": [
+        "native",
+        "fluent",
+        "minimal",
+        "retro",
+        "terminal",
+        "custom"
+      ]
+    },
+    "primary": {
+      "enum": [
+        "none",
+        "x64",
+        "arm64"
+      ]
+    },
+    "showSize": {
+      "type": "boolean"
+    },
+    "showIcon": {
+      "type": "boolean"
+    },
+    "showVersion": {
+      "type": "boolean"
+    },
+    "buttons": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "properties": {
+          "arch": {
+            "enum": [
+              "x64",
+              "arm64"
+            ]
+          },
+          "format": {
+            "enum": [
+              "exe",
+              "msi",
+              "zip"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "installer",
+              "portable",
+              "archive"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "user",
+              "machine",
+              "file"
+            ]
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300,
+            "pattern": "^(?:[^{}/*?\\\\\\u0000-\\u001f]|\\{(?:arch|tag|version)\\})+\\.(?:[Ee][Xx][Ee]|[Mm][Ss][Ii]|[Zz][Ii][Pp])$"
+          }
+        },
+        "required": [
+          "arch",
+          "format",
+          "kind",
+          "scope",
+          "pattern"
+        ],
+        "additionalProperties": false
+      },
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "arch": {
+                "const": "x64"
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "arch": {
+                "const": "arm64"
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      ]
+    },
+    "custom": {
+      "type": "object",
+      "properties": {
+        "shape": {
+          "enum": [
+            "card",
+            "line",
+            "badge"
+          ]
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 240,
+          "maximum": 350
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 90
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 45
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "logo": {
+          "enum": [
+            "win",
+            "dl",
+            "git",
+            "box",
+            "upload"
+          ]
+        },
+        "iconPath": {
+          "const": ".github/whereismyexe-icon.png"
+        }
+      },
+      "required": [
+        "shape",
+        "width",
+        "height",
+        "radius",
+        "color",
+        "logo"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "logo": {
+                "const": "upload"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "iconPath"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "iconPath"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "enum": [
+                  "card",
+                  "line"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "height": {
+                "minimum": 48
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "repository",
+    "release",
+    "mode",
+    "readme",
+    "language",
+    "style",
+    "primary",
+    "showSize",
+    "showIcon",
+    "showVersion",
+    "buttons"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "style": {
+        "const": "custom"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "custom"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "custom"
+      ]
+    }
+  }
+}

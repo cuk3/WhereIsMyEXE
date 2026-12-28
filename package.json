@@ -1,0 +1,23 @@
+{
+  "name": "whereismyexe",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "preview": "node scripts/preview.mjs",
+    "dev": "node scripts/server.mjs",
+    "e2e": "python tests/e2e/browser.py"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3",
+    "esbuild": "0.28.2",
+    "yaml": "2.8.3"
+  }
+}

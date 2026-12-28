@@ -1,0 +1,58 @@
+{
+  "tag_name": "v0.103.3551",
+  "id": 481647000,
+  "html_url": "https://github.com/microsoft/PowerToys/releases/tag/v0.103.3551",
+  "prerelease": false,
+  "draft": false,
+  "assets": [
+    {
+      "name": "GroupPolicyObjectFiles-0.103.3551.0.zip",
+      "size": 9005,
+      "browser_download_url": "https://github.com/microsoft/PowerToys/releases/download/v0.103.3551/GroupPolicyObjectFiles-0.103.3551.0.zip",
+      "state": "uploaded",
+      "id": 915907256
+    },
+    {
+      "name": "PowerToysSetup-0.103.3551.0-arm64.exe",
+      "size": 309326536,
+      "browser_download_url": "https://github.com/microsoft/PowerToys/releases/download/v0.103.3551/PowerToysSetup-0.103.3551.0-arm64.exe",
+      "state": "uploaded",
+      "id": 915907255
+    },
+    {
+      "name": "PowerToysSetup-0.103.3551.0-x64.exe",
+      "size": 315738496,
+      "browser_download_url": "https://github.com/microsoft/PowerToys/releases/download/v0.103.3551/PowerToysSetup-0.103.3551.0-x64.exe",
+      "state": "uploaded",
+      "id": 915907258
+    },
+    {
+      "name": "PowerToysUserSetup-0.103.3551.0-arm64.exe",
+      "size": 309280656,
+      "browser_download_url": "https://github.com/microsoft/PowerToys/releases/download/v0.103.3551/PowerToysUserSetup-0.103.3551.0-arm64.exe",
+      "state": "uploaded",
+      "id": 915907265
+    },
+    {
+      "name": "PowerToysUserSetup-0.103.3551.0-x64.exe",
+      "size": 315693640,
+      "browser_download_url": "https://github.com/microsoft/PowerToys/releases/download/v0.103.3551/PowerToysUserSetup-0.103.3551.0-x64.exe",
+      "state": "uploaded",
+      "id": 915907271
+    },
+    {
+      "name": "symbols-arm64.zip",
+      "size": 401867057,
+      "browser_download_url": "https://github.com/microsoft/PowerToys/releases/download/v0.103.3551/symbols-arm64.zip",
+      "state": "uploaded",
+      "id": 915910554
+    },
+    {
+      "name": "symbols-x64.zip",
+      "size": 408363510,
+      "browser_download_url": "https://github.com/microsoft/PowerToys/releases/download/v0.103.3551/symbols-x64.zip",
+      "state": "uploaded",
+      "id": 915907475
+    }
+  ]
+}

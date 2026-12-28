@@ -1,0 +1,19 @@
+name: WhereIsMyEXE
+description: Keep the Windows download buttons in your README in sync with GitHub Releases.
+author: cuk3
+inputs:
+  token:
+    description: Repository token
+    default: ${{ github.token }}
+  mode:
+    description: commit or pr, matching the configuration
+    required: true
+  check:
+    description: Only preview changes
+    default: 'false'
+runs:
+  using: node24
+  main: dist/index.cjs
+branding:
+  icon: download
+  color: green
